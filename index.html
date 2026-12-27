@@ -172,6 +172,17 @@
             transition: transform 0.25s ease;
         }
         .card:hover .go { transform: translateX(4px); }
+        .game-links {
+            list-style: none;
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+        .game-links li + li { margin-top: 0.6rem; }
+        .game-links a {
+            color: #7e22ce;
+            text-underline-offset: 3px;
+        }
+        .game-links a:hover { color: #581c87; }
 
         .footer {
             margin-top: 2.2rem;
@@ -215,12 +226,6 @@
                 <p>Атмосферный 3D-платформер: проведи Нику по японским свечам ночного города навстречу рассвету.</p>
                 <span class="go">Играть →</span>
             </a>
-            <a class="card" href="trails.html">
-                <div class="card-emoji">🟨</div>
-                <h2>Trails</h2>
-                <p>Поворачивай под прямым углом, подрезай соперников и избегай следов. Играй один или вдвоём за одной клавиатурой.</p>
-                <span class="go">Играть →</span>
-            </a>
             <a class="card" href="pyramiding_calculator.html">
                 <div class="card-emoji">📈</div>
                 <h2>Калькулятор пирамидинга</h2>
@@ -239,6 +244,13 @@
                 <p>Канал animetrading: опыт трейдинга и инвестиций, сделки, новости проекта и прочий шитпост.</p>
                 <span class="go">Читать →</span>
             </a>
+            <section class="card" lang="en">
+                <div class="card-emoji">🎮</div>
+                <h2>Small games</h2>
+                <ul class="game-links">
+                    <li><a href="trails.html">Trails — simple Tron-inspired game</a></li>
+                </ul>
+            </section>
         </div>
 
         <p class="footer">сделано ♡ командой animetrading ♡</p>
