@@ -346,8 +346,8 @@ const dy = [-1, 0, 1, 0];
 const levels = {
     easy:   { gap: 4, miss: .10,   look: 5,  interval: 26, range: 120, attack: .32, depth: 0 },
     normal: { gap: 2, miss: .03,   look: 12, interval: 15, range: 225, attack: .62, depth: 1 },
-    hard:   { gap: 1, miss: .01,   look: 21, interval: 8,  range: 340, attack: .90, depth: 2 },
-    max:    { gap: 0, miss: .0033, look: 21, interval: 8,  range: 340, attack: .90, depth: 2 }
+    hard:   { gap: 1, miss: .01,   look: 21, interval: 8,  range: 340, attack: .90, depth: 2, cutMargin: 48 },
+    max:    { gap: 0, miss: .0033, look: 21, interval: 4,  range: 460, attack: .90, depth: 2, cutMargin: 24 }
 };
 const baseWidth = 1280;
 const baseHeight = 1024;
@@ -475,12 +475,70 @@ function intercept(p) {
     return best;
 }
 
-// На длинных прямых целимся в точку впереди ближайшего соперника.
+// При равных скоростях боковое смещение на одну клетку съедает
+// одну клетку отрыва. При встречном движении отрыв убывает вдвое быстрее.
+function cutOffPlayer(p) {
+    let best = null;
+    let nearest = level.range;
+    for (const target of players) {
+        if (target.id > humans || !target.alive) continue;
+        const x = p.x - target.x;
+        const y = p.y - target.y;
+        const lead = x * dx[target.dir] + y * dy[target.dir];
+        const side = dx[target.dir] ? y : x;
+        const gap = Math.abs(side);
+        const spare = lead - gap;
+        if (spare < 3 || lead + gap > nearest) continue;
+        const towards = (target.dir + 2) % 4;
+        const across = dx[target.dir] ? (side > 0 ? 0 : 2) : (side > 0 ? 3 : 1);
+        const movingAway = p.dir === (across + 2) % 4;
+        const closing = p.dir === towards || movingAway;
+        const approach = closing ? Math.max(0, Math.floor((spare - level.cutMargin) / 2)) : 0;
+        // Прерываем заполнение квадрата только ради прямого перехвата.
+        if (p.route.length && (gap === 0 || approach > 0)) continue;
+        const crossing = lead - approach;
+        if (clearance(target.x, target.y, target.dir, crossing - 1) < crossing - 1) continue;
+
+        if (gap === 0) {
+            // С одной линии сначала уходим вбок, затем заходим наперерез.
+            if (p.dir !== towards || lead < 20) continue;
+            const offset = Math.min(36, Math.floor(lead / 5));
+            const left = (p.dir + 3) % 4;
+            const right = (p.dir + 1) % 4;
+            const a = room(p, left);
+            const b = room(p, right);
+            const preferLeft = a === b ? Math.random() < .5 : a > b;
+            const dir = preferLeft ? left : right;
+            if (!fits(p, dir) || clearance(p.x, p.y, dir, offset) < offset) continue;
+            best = {dir, follow: {dir: towards, steps: offset}};
+        } else {
+            if (approach && (!fits(p, towards) || clearance(p.x, p.y, towards, approach) < approach)) continue;
+            const fromX = p.x + dx[towards] * approach;
+            const fromY = p.y + dy[towards] * approach;
+            if (clearance(fromX, fromY, across, gap + 4) < gap + 4) continue;
+            if (approach) {
+                best = {dir: towards, follow: null};
+            } else {
+                if (movingAway || !fits(p, across)) continue;
+                best = {dir: across, follow: {dir: target.dir, steps: gap + 16}};
+            }
+        }
+        nearest = lead + gap;
+    }
+    if (!best) return null;
+    p.route = [];
+    p.follow = best.follow;
+    return best.dir;
+}
+
+// На длинных прямых целимся в точку впереди соперника.
 function pursue(p) {
     let nearest = Infinity;
     let target;
+    const huntPlayers = level.cutMargin && players.some(other => other.alive && other.id <= humans);
     for (const other of players) {
         if (other === p || !other.alive) continue;
+        if (huntPlayers && other.id > humans) continue;
         const distance = Math.abs(p.x - other.x) + Math.abs(p.y - other.y);
         if (distance < nearest) {
             nearest = distance;
@@ -591,6 +649,11 @@ function followRoute(p) {
 
 function botDirection(p) {
     if (p.route.length) {
+        if (--p.thinkIn <= 0) {
+            p.thinkIn = level.interval;
+            const cut = cutOffPlayer(p);
+            if (cut !== null) return cut;
+        }
         const dir = followRoute(p);
         if (dir !== null) return dir;
     }
@@ -634,6 +697,10 @@ function botDirection(p) {
     p.pursuitIn--;
     if (--p.thinkIn > 0) return p.dir;
     p.thinkIn = level.interval;
+    if (level.cutMargin) {
+        const cut = cutOffPlayer(p);
+        if (cut !== null) return cut;
+    }
     const target = intercept(p);
     if (target && Math.random() < level.attack) {
         // Пересекаем путь соперника и снова выходим на параллельный курс.
@@ -645,7 +712,9 @@ function botDirection(p) {
         if (p.route.length) return followRoute(p);
     }
     if (p.pursuitIn <= 0) {
-        p.pursuitIn = Math.round(65 + 150 * Math.random() + 55 * (2 - level.depth));
+        p.pursuitIn = level.cutMargin
+            ? Math.round(40 + 60 * Math.random())
+            : Math.round(65 + 150 * Math.random() + 55 * (2 - level.depth));
         if (Math.random() < level.attack) return pursue(p);
     }
 
