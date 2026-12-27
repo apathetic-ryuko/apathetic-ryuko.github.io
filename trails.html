@@ -140,6 +140,49 @@
         background: var(--yellow);
     }
     .speed output { color: var(--yellow); min-width: 2ch; font-weight: bold; }
+    #openHelp {
+        margin-top: clamp(10px, 2.5vh, 24px);
+        padding: 8px 12px;
+        background: black;
+        color: #ccc;
+        border: 0;
+        font-size: 15px;
+    }
+    #openHelp kbd { color: var(--yellow); margin-right: 8px; }
+    #help {
+        width: min(580px, 92vw);
+        max-height: 90dvh;
+        padding: 0 clamp(16px, 4vw, 30px) 24px;
+        border: 2px solid #444;
+        background: #080808;
+        color: #ddd;
+        font-size: 15px;
+        line-height: 1.5;
+        overscroll-behavior: contain;
+    }
+    #help::backdrop { background: rgb(0 0 0 / 85%); }
+    #help header {
+        position: sticky;
+        top: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: #080808;
+        padding: 12px 0;
+        border-bottom: 1px solid #333;
+    }
+    #help h2 { margin: 0; color: var(--yellow); font-size: 22px; }
+    #help h3 { margin: 18px 0 0; color: var(--white); font-size: 16px; }
+    #help p { margin: 8px 0 0; }
+    #help button {
+        width: 40px;
+        height: 40px;
+        border: 0;
+        background: transparent;
+        color: var(--white);
+        font-size: 28px;
+    }
+    #openHelp:hover, #help button:hover { color: var(--yellow); }
     footer {
         position: absolute;
         bottom: clamp(22px, 5vh, 54px);
@@ -202,6 +245,10 @@
         label span { padding: 6px 0; }
         footer { bottom: 10px; }
     }
+    @media (max-height: 440px) and (min-width: 540px) {
+        #openHelp { position: absolute; right: 2vw; top: 32%; margin: 0; padding: 8px 4px; }
+        #openHelp kbd { display: none; }
+    }
     @media (max-height: 360px) {
         #menu { padding: 8px 0 42px; }
         h1 { margin-bottom: 8px; }
@@ -232,6 +279,7 @@
             <input id="speed" type="range" min="1" max="10" step="1" value="5">
             <output for="speed">5</output>
         </div>
+        <button id="openHelp" aria-haspopup="dialog"><kbd aria-hidden="true">?</kbd>Справка</button>
     </main>
     <footer>
         <span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
@@ -241,12 +289,37 @@
         <span class="touch">Свайп для поворота</span>
     </footer>
 </div>
+<dialog id="help" aria-labelledby="helpTitle">
+    <header>
+        <h2 id="helpTitle">Как играть</h2>
+        <form method="dialog"><button aria-label="Закрыть справку" autofocus>×</button></form>
+    </header>
+    <h3>Цель игры</h3>
+    <p>Выжить и остаться последним игроком на поле.</p>
+    <h3>Правила</h3>
+    <p>Четыре мотоцикла едут по сетке, оставляя за собой след. Ты играешь за точку, движущуюся снизу экрана (второй игрок за точку, движущуюся сверху). Перекрывай соперникам путь и оставляй себе место для манёвра. Поворот строго на 90°.</p>
+    <p>Игрок, врезавшийся в границу поля, свой или чужой след — выбывает, вместе с ним исчезает его след.</p>
+    <p>При встречном столкновении выбывают оба, раунд может закончиться вничью.</p>
+    <h3>Управление</h3>
+    <p><strong style="color: var(--yellow)">Игрок 1</strong> стартует снизу. Управление WASD. В одиночной игре также работает управление стрелками.</p>
+    <p><strong style="color: var(--green)">Игрок 2</strong> стартует сверху. Управление стрелками.</p>
+    <p>На телефоне проведи пальцем в сторону поворота. Вдвоём начинайте свайпы на своей половине экрана.</p>
+    <h3>Настройки и выход</h3>
+    <p>Скорость настраивается от 1 до 10 общая для всех.</p>
+    <p>В зависимости от сложности боты начинают меньше ошибаться, совершают более точные повороты, подрезают игрока.</p>
+    <p>Вернуться в меню можно по Esc во время игры или по клику в любом месте после раунда.</p>
+</dialog>
 <div id="result" role="status" hidden><span></span></div>
 <script>
 "use strict";
 const menu = document.querySelector("#menu");
 const solo = document.querySelector("#solo");
 const duo = document.querySelector("#duo");
+const help = document.querySelector("#help");
+document.querySelector("#openHelp").onclick = () => {
+    help.showModal();
+    help.scrollTop = 0;
+};
 const speed = document.querySelector("#speed");
 const speedValue = document.querySelector("output[for=speed]");
 speed.oninput = () => { speedValue.value = speed.value; };
