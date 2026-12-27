@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trails</title>
+<style>
+    :root {
+        color-scheme: dark;
+        --yellow: #ffe521;
+        --green: #41f580;
+        --orange: #ff8725;
+        --purple: #b16aff;
+        --white: #f6f6f4;
+    }
+    * { box-sizing: border-box; }
+    body {
+        margin: 0;
+        background: #000;
+        color: var(--white);
+        font: 16px "Consolas", "Courier New", monospace;
+        user-select: none;
+    }
+    button, input { font: inherit; }
+    button, label { cursor: pointer; touch-action: manipulation; }
+    button:focus-visible, .levels input:focus-visible + span, #speed:focus-visible {
+        outline: 2px solid white;
+        outline-offset: 5px;
+    }
+    #arena, #decoration, #result {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+    }
+    #arena { touch-action: none; cursor: none; }
+    #decoration { pointer-events: none; }
+    #menu {
+        position: relative;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 48px 0 84px;
+    }
+    main { width: min(354px, 78vw); text-align: center; }
+    h1 { margin: 0 0 clamp(38px, 7vh, 68px); }
+    #logo {
+        display: block;
+        width: min(460px, 86vw);
+        height: auto;
+        margin-left: 50%;
+        transform: translateX(-50%);
+        image-rendering: pixelated;
+    }
+    .start {
+        width: 100%;
+        height: clamp(54px, 7.8vh, 66px);
+        display: grid;
+        grid-template-columns: 36px 1fr 16px;
+        align-items: center;
+        gap: 16px;
+        padding: 0 24px;
+        border: 2px solid #444;
+        color: var(--white);
+        background: #111;
+        font-size: clamp(17px, 4vw, 20px);
+        font-weight: bold;
+        text-align: left;
+    }
+    .start canvas { justify-self: center; image-rendering: pixelated; }
+    .start::after {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border: solid currentColor;
+        border-width: 3px 3px 0 0;
+        transform: rotate(45deg);
+        transition: translate .12s;
+    }
+    .start:hover::after, .start:focus-visible::after { translate: 5px; }
+    #solo { background: var(--yellow); border-color: var(--yellow); color: black; }
+    #duo { margin-top: 14px; }
+    #duo:hover, #duo:focus-visible { border-color: var(--green); }
+    .start:active { transform: translateY(2px); }
+    fieldset {
+        border: 0;
+        padding: 0;
+        margin: clamp(30px, 5.5vh, 54px) 0 0;
+        min-width: 0;
+    }
+    legend, .speed label {
+        padding: 0;
+        color: #999;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        font-size: 13px;
+    }
+    .levels {
+        display: grid;
+        grid-template-columns: repeat(4, auto);
+        margin: 10px -32px 0;
+    }
+    label { position: relative; }
+    .levels input { position: absolute; opacity: 0; width: 1px; }
+    label span {
+        display: block;
+        padding: 12px 0;
+        color: #aaa;
+        border-bottom: 2px solid #303030;
+        font-size: clamp(14px, 3.5vw, 16px);
+    }
+    label:hover span { color: white; }
+    input:checked + span { color: var(--yellow); border-color: currentColor; }
+    .speed {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-top: clamp(18px, 3.5vh, 32px);
+    }
+    #speed {
+        appearance: none;
+        flex: 1;
+        min-width: 0;
+        margin: 0;
+        height: 32px;
+        cursor: pointer;
+        background: linear-gradient(#484848, #484848) center / 100% 3px no-repeat;
+    }
+    #speed::-webkit-slider-thumb {
+        appearance: none;
+        width: 14px;
+        height: 14px;
+        background: var(--yellow);
+    }
+    #speed::-moz-range-thumb {
+        width: 14px;
+        height: 14px;
+        border: 0;
+        border-radius: 0;
+        background: var(--yellow);
+    }
+    .speed output { color: var(--yellow); min-width: 2ch; font-weight: bold; }
+    footer {
+        position: absolute;
+        bottom: clamp(22px, 5vh, 54px);
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 14px;
+        color: #999;
+        white-space: nowrap;
+    }
+    .keys { display: flex; align-items: center; gap: 4px; }
+    kbd {
+        font-family: inherit;
+        display: inline-grid;
+        place-items: center;
+        min-width: 26px;
+        padding: 0 5px;
+        height: 26px;
+        border: 1px solid #484848;
+        border-bottom-width: 2px;
+        border-radius: 4px;
+        color: #ccc;
+    }
+    .escape { margin-left: 16px; }
+    .escape kbd { margin-right: 5px; }
+    .two .keys:first-child kbd { color: var(--yellow); }
+    .two .arrows kbd { color: var(--green); }
+    #result {
+        display: grid;
+        place-items: center;
+        color: var(--yellow);
+        font-size: clamp(24px, 6vw, 72px);
+        font-weight: bold;
+        cursor: pointer;
+    }
+    #result span { padding: .3em; background: black; }
+    [hidden] { display: none !important; }
+    .touch { display: none; }
+    @media (pointer: coarse) {
+        .touch { display: inline; }
+        .keys, #join, .escape { display: none; }
+    }
+    @media (max-width: 540px) {
+        #logo { width: 76vw; }
+        .levels { grid-template-columns: 1fr 1fr; margin-inline: 0; }
+        footer { gap: 8px; font-size: 12px; }
+        .escape { margin-left: 0; }
+        kbd { min-width: 20px; height: 23px; padding: 0 3px; }
+        .start { padding: 0 16px; gap: 10px; }
+        #menu { padding-block: 62px 84px; }
+    }
+    @media (max-height: 580px) {
+        #menu { padding: 20px 0 56px; }
+        #logo { width: min(270px, 68vw); }
+        h1 { margin-bottom: 14px; }
+        fieldset { margin-top: 14px; }
+        .speed { margin-top: 6px; }
+        .start { height: 44px; }
+        #duo, .levels { margin-top: 6px; }
+        label span { padding: 6px 0; }
+        footer { bottom: 10px; }
+    }
+    @media (max-height: 360px) {
+        #menu { padding: 8px 0 42px; }
+        h1 { margin-bottom: 8px; }
+        fieldset { margin-top: 8px; }
+        #logo { width: 210px; }
+    }
+</style>
+</head>
+<body>
+<canvas id="arena" hidden aria-label="Игровое поле"></canvas>
+<div id="menu">
+    <canvas id="decoration" aria-hidden="true"></canvas>
+    <main>
+        <h1 aria-label="Trails"><canvas id="logo" width="46" height="9"></canvas></h1>
+        <button class="start" id="solo"><canvas width="18" height="20" aria-hidden="true"></canvas>Один игрок</button>
+        <button class="start" id="duo"><canvas width="34" height="20" aria-hidden="true"></canvas>Два игрока</button>
+        <fieldset>
+            <legend>Сложность ботов</legend>
+            <div class="levels">
+                <label><input type="radio" name="level" value="easy"><span>Лёгкая</span></label>
+                <label><input type="radio" name="level" value="normal" checked><span>Средняя</span></label>
+                <label><input type="radio" name="level" value="hard"><span>Высокая</span></label>
+                <label><input type="radio" name="level" value="max"><span>Максимальная</span></label>
+            </div>
+        </fieldset>
+        <div class="speed">
+            <label for="speed">Скорость</label>
+            <input id="speed" type="range" min="1" max="10" step="1" value="5">
+            <output for="speed">5</output>
+        </div>
+    </main>
+    <footer>
+        <span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
+        <span id="join">или</span>
+        <span class="keys arrows"><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></span>
+        <span class="escape"><kbd>Esc</kbd> меню</span>
+        <span class="touch">Свайп для поворота</span>
+    </footer>
+</div>
+<div id="result" role="status" hidden><span></span></div>
+<script>
+"use strict";
+const menu = document.querySelector("#menu");
+const solo = document.querySelector("#solo");
+const duo = document.querySelector("#duo");
+const speed = document.querySelector("#speed");
+const speedValue = document.querySelector("output[for=speed]");
+speed.oninput = () => { speedValue.value = speed.value; };
+const decoration = document.querySelector("#decoration");
+const arena = document.querySelector("#arena");
+const result = document.querySelector("#result");
+const screenContext = arena.getContext("2d", { alpha: false });
+const palette = getComputedStyle(document.documentElement);
+const colors = ["yellow", "green", "orange", "purple"].map(name =>
+    palette.getPropertyValue("--" + name).trim()
+);
+
+function drawMenuArt() {
+    const logo = document.querySelector("#logo").getContext("2d");
+    logo.fillStyle = palette.getPropertyValue("--white");
+    // Буквы собраны из прямоугольников на сетке 46 × 9.
+    const blocks = [
+        [0,0,8,2], [3,2,2,7],
+        [9,0,2,9], [11,0,5,2], [15,1,2,4], [11,4,5,2], [13,6,3,1], [15,7,2,2],
+        [18,1,2,8], [19,0,6,2], [24,1,2,8], [20,4,4,2],
+        [28,0,2,9],
+        [32,0,2,9], [34,7,3,2],
+        [39,0,7,2], [38,1,2,3], [39,3,6,2], [44,4,2,4], [38,7,7,2]
+    ];
+    for (const rect of blocks) logo.fillRect(...rect);
+
+    function person(button, x, color) {
+        const ctx = button.querySelector("canvas").getContext("2d");
+        ctx.fillStyle = color;
+        ctx.fillRect(x+6, 0, 6, 8);
+        ctx.fillRect(x+4, 2, 10, 4);
+        ctx.fillRect(x+4, 10, 10, 2);
+        ctx.fillRect(x+2, 12, 14, 2);
+        ctx.fillRect(x, 14, 18, 6);
+    }
+    person(solo, 0, "black");
+    person(duo, 0, colors[0]);
+    person(duo, 16, colors[1]);
+}
+
+function fitCanvas(canvas) {
+    canvas.width = Math.round(innerWidth * devicePixelRatio);
+    canvas.height = Math.round(innerHeight * devicePixelRatio);
+}
+
+function drawDecoration() {
+    fitCanvas(decoration);
+    const ctx = decoration.getContext("2d");
+    const w = decoration.width;
+    const h = decoration.height;
+    const compact = innerWidth < 1020 || innerHeight < 600;
+    const thickness = Math.round((compact ? 2 : 3) * devicePixelRatio);
+    function trail(color, points) {
+        ctx.fillStyle = color;
+        let x, y;
+        for (const [u, v] of points) {
+            const nx = Math.round(w * u / 100);
+            const ny = Math.round(h * v / 100);
+            if (x !== undefined) {
+                ctx.fillRect(Math.min(x, nx), Math.min(y, ny),
+                    Math.abs(x - nx) + thickness, Math.abs(y - ny) + thickness);
+            }
+            x = nx;
+            y = ny;
+        }
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 5 * thickness;
+        ctx.fillRect(x - 1.5 * thickness, y - 1.5 * thickness, 4 * thickness, 4 * thickness);
+        ctx.shadowBlur = 0;
+    }
+    if (compact) {
+        trail(colors[1], [[26,0],[26,6],[5,6],[5,16]]);
+        trail(colors[3], [[100,17],[94,17],[94,7],[73,7]]);
+        trail(colors[2], [[0,70],[5,70],[5,83],[18,83]]);
+        trail(colors[0], [[98,100],[98,86],[92,86],[92,74]]);
+    } else {
+        trail(colors[1], [[32,0],[32,12],[12,12],[12,32],[21,32]]);
+        trail(colors[3], [[100,36],[89,36],[89,16],[76,16],[76,24]]);
+        trail(colors[2], [[0,62],[15,62],[15,82],[26,82],[26,74]]);
+        trail(colors[0], [[72,100],[72,86],[87,86],[87,64],[79,64]]);
+    }
+}
+
+function showControls(two) {
+    menu.classList.toggle("two", two);
+    document.querySelector("#join").textContent = two ? "+" : "или";
+    document.querySelector(".touch").textContent = two
+        ? "Свайпы вдвоём — снизу и сверху"
+        : "Свайп для поворота";
+}
+duo.onmouseenter = duo.onfocus = () => showControls(true);
+duo.onmouseleave = duo.onblur = () => showControls(false);
+
+// Направления по часовой стрелке, начиная с движения вверх.
+const dx = [0, 1, 0, -1];
+const dy = [-1, 0, 1, 0];
+const levels = {
+    easy:   { gap: 4, miss: .10,   look: 5,  interval: 26, range: 120, attack: .32, depth: 0 },
+    normal: { gap: 2, miss: .03,   look: 12, interval: 15, range: 225, attack: .62, depth: 1 },
+    hard:   { gap: 1, miss: .01,   look: 21, interval: 8,  range: 340, attack: .90, depth: 2 },
+    max:    { gap: 0, miss: .0033, look: 21, interval: 8,  range: 340, attack: .90, depth: 2 }
+};
+const baseWidth = 1280;
+const baseHeight = 1024;
+const startInset = 30;
+const baseSpeed = 136;
+const burstDuration = 340;
+let width, height, occupied, players, humans, level;
+let running = false;
+let frameId, lastTime, elapsed, stepMs;
+
+function rider(id, x, y, dir) {
+    const cell = y * width + x;
+    occupied[cell] = id;
+    return {
+        id, x, y, dir, color: colors[id - 1], alive: true,
+        trail: [cell], corners: [{x, y}], turns: [],
+        missed: false, thinkIn: 0, pursuitIn: 520, follow: null, route: [], burst: null
+    };
+}
+
+function start(count) {
+    humans = count;
+    stepMs = 1000 / (baseSpeed * speed.valueAsNumber / 5);
+    level = levels[document.querySelector("input:checked").value];
+    menu.hidden = true;
+    arena.hidden = false;
+    fitCanvas(arena);
+    // Вписываем поле 1280 × 1024 и добавляем клетки до краёв окна.
+    const scale = Math.min(innerWidth / baseWidth, innerHeight / baseHeight);
+    width = Math.round(innerWidth / scale);
+    height = Math.round(innerHeight / scale);
+    const midX = Math.floor(width / 2);
+    const midY = Math.floor(height / 2);
+    occupied = new Uint8Array(width * height);
+    players = [
+        rider(1, midX, height - 1 - startInset, 0),
+        rider(2, midX, startInset, 2),
+        rider(3, startInset, midY, 1),
+        rider(4, width - 1 - startInset, midY, 3)
+    ];
+    elapsed = 0;
+    lastTime = performance.now();
+    running = true;
+    draw();
+    frameId = requestAnimationFrame(frame);
+}
+
+function toMenu() {
+    cancelAnimationFrame(frameId);
+    running = false;
+    arena.hidden = result.hidden = true;
+    menu.hidden = false;
+    players = occupied = null;
+    touches.clear();
+    showControls(duo.matches(":hover"));
+    drawDecoration();
+}
+
+function blocked(x, y) {
+    return x < 0 || y < 0 || x >= width || y >= height || occupied[y * width + x] !== 0;
+}
+
+function clearance(x, y, dir, limit) {
+    for (let distance = 0; distance < limit; distance++) {
+        x += dx[dir];
+        y += dy[dir];
+        if (blocked(x, y)) return distance;
+    }
+    return limit;
+}
+
+// Проверяем зазор перед следующей клеткой и по обе стороны от неё.
+// Пройденный отрезок остаётся позади и не мешает продолжать движение.
+function fits(p, dir) {
+    const x = p.x + dx[dir];
+    const y = p.y + dy[dir];
+    if (blocked(x, y)) return false;
+    for (let n = 1; n <= level.gap; n++) {
+        if (blocked(x + n * dx[dir], y + n * dy[dir]) ||
+            blocked(x + n * dy[dir], y - n * dx[dir]) ||
+            blocked(x - n * dy[dir], y + n * dx[dir])) return false;
+    }
+    return true;
+}
+
+// Смотрим вдоль коридора и проверяем, куда из него можно свернуть.
+function room(p, dir) {
+    if (!fits(p, dir)) return -1;
+    const ahead = clearance(p.x, p.y, dir, 160);
+    let score = ahead;
+    for (let i = 1; i <= level.depth; i++) {
+        const offset = Math.min(ahead, i * 36);
+        const x = p.x + dx[dir] * offset;
+        const y = p.y + dy[dir] * offset;
+        const left = clearance(x, y, (dir + 3) % 4, 90);
+        const right = clearance(x, y, (dir + 1) % 4, 90);
+        score += (left + right) * .5;
+    }
+    return score;
+}
+
+// Проекция на направление движения соперника показывает, кто впереди.
+function intercept(p) {
+    let best = null;
+    let nearest = level.range;
+    for (const other of players) {
+        if (!other.alive || other === p) continue;
+        const x = p.x - other.x;
+        const y = p.y - other.y;
+        const lead = x * dx[other.dir] + y * dy[other.dir];
+        const distance = Math.abs(x) + Math.abs(y);
+        if (lead <= 0 || distance > nearest) continue;
+        // Для параллельных траекторий пересекаем полосу перед соперником.
+        const side = dx[other.dir] ? y : x;
+        if (!side) continue;
+        const across = dx[other.dir] ? (y > 0 ? 0 : 2) : (x > 0 ? 3 : 1);
+        const gap = Math.abs(side);
+        if (p.dir === other.dir && lead > gap + 2 && fits(p, across)) {
+            if (clearance(p.x, p.y, across, gap + level.look) >= gap + level.look) {
+                best = {dir: across, gap};
+                nearest = distance;
+            }
+        }
+    }
+    return best;
+}
+
+// На длинных прямых целимся в точку впереди ближайшего соперника.
+function pursue(p) {
+    let nearest = Infinity;
+    let target;
+    for (const other of players) {
+        if (other === p || !other.alive) continue;
+        const distance = Math.abs(p.x - other.x) + Math.abs(p.y - other.y);
+        if (distance < nearest) {
+            nearest = distance;
+            target = other;
+        }
+    }
+    const offset = Math.min(nearest * .5, level.range);
+    const x = target.x + dx[target.dir] * offset - p.x;
+    const y = target.y + dy[target.dir] * offset - p.y;
+    const forward = x * dx[p.dir] + y * dy[p.dir];
+    const side = dx[p.dir] ? y : x;
+    if (Math.abs(side) < Math.max(24, forward)) return p.dir;
+    const dir = dx[p.dir] ? (side > 0 ? 2 : 0) : (side > 0 ? 1 : 3);
+    return room(p, dir) > 90 ? dir : p.dir;
+}
+
+// Шаг витка 5 клеток оставляет четыре пустых ряда. Обратно идём
+// между витками, со сдвигом на две клетки к центру квадрата.
+function spiralRoute(dir, turn, size) {
+    const route = [];
+    let length = size;
+    while (length >= 10) {
+        route.push({dir, steps: length});
+        dir = (dir + turn) % 4;
+        if (route.length >= 3 && route.length % 2 === 1) length -= 5;
+    }
+    const count = route.length;
+    route.push({dir, steps: 2});
+    for (let i = count - 1; i >= 0; i--) {
+        const leg = route[i];
+        // На каждом внутреннем углу срезаем по две клетки с конца отрезка.
+        let steps = leg.steps;
+        if (i < count - 1) steps -= 2;
+        if (i > 0) steps -= 2;
+        else steps += 6; // Выезжаем за пределы квадрата.
+        route.push({dir: (leg.dir + 2) % 4, steps});
+    }
+    return route;
+}
+
+function snakeRoute(dir, turn, size) {
+    const side = (dir + turn) % 4;
+    const stride = level.gap + 1;
+    const route = [{dir, steps: size}];
+    for (let row = stride; row <= size; row += stride) {
+        dir = (dir + 2) % 4;
+        route.push({dir: side, steps: stride, nextRow: true}, {dir, steps: size});
+    }
+    return route;
+}
+
+function planFill(p) {
+    const minSize = 60;
+    const maxSize = 90;
+    const ahead = clearance(p.x, p.y, p.dir, 121);
+    if (ahead < minSize + 2 || ahead > 120) return [];
+    const left = clearance(p.x, p.y, (p.dir + 3) % 4, 240);
+    const right = clearance(p.x, p.y, (p.dir + 1) % 4, 240);
+    if (left + right > 240) return [];
+
+    let bestSize = 0;
+    let bestTurn;
+    for (const turn of [1, 3]) {
+        let size = Math.min(maxSize, ahead - 2, (turn === 1 ? right : left) - 2);
+        if (size < minSize || size <= bestSize) continue;
+        const side = (p.dir + turn) % 4;
+        const exitX = p.x + 2 * dx[side];
+        const exitY = p.y + 2 * dy[side];
+        if (clearance(exitX, exitY, (p.dir + 2) % 4, 7) < 7) continue;
+
+        // Уменьшаем квадрат до ближайшего препятствия с запасом на поворот.
+        for (let row = 1; row <= size + 1; row++) {
+            const x = p.x + row * dx[side];
+            const y = p.y + row * dy[side];
+            if (blocked(x, y)) {
+                size = row - 2;
+                break;
+            }
+            const free = clearance(x, y, p.dir, size + 1);
+            if (free <= size) size = Math.max(row - 2, free - 1);
+        }
+        if (size > bestSize) {
+            bestSize = size;
+            bestTurn = turn;
+        }
+    }
+    if (bestSize < minSize) return [];
+    // Один выбор на весь квадрат, пока соперник не перекроет маршрут.
+    return Math.random() < .5
+        ? spiralRoute(p.dir, bestTurn, bestSize)
+        : snakeRoute(p.dir, bestTurn, bestSize);
+}
+
+function followRoute(p) {
+    const leg = p.route[0];
+    if (!fits(p, leg.dir)) {
+        p.route = [];
+        return null;
+    }
+    if (leg.nextRow && p.dir !== leg.dir && Math.random() < level.miss) {
+        p.route = [];
+        p.missed = true;
+        return p.dir;
+    }
+    if (--leg.steps === 0) p.route.shift();
+    return leg.dir;
+}
+
+function botDirection(p) {
+    if (p.route.length) {
+        const dir = followRoute(p);
+        if (dir !== null) return dir;
+    }
+    const left = (p.dir + 3) % 4;
+    const right = (p.dir + 1) % 4;
+    const nearWall = clearance(p.x, p.y, p.dir, level.look) < level.look;
+    const canContinue = fits(p, p.dir);
+    if (p.missed && (nearWall || !canContinue)) return p.dir;
+    p.missed = false;
+    const tight = nearWall && clearance(p.x, p.y, left, 120) < 120 &&
+        clearance(p.x, p.y, right, 120) < 120;
+    if (!canContinue || (nearWall && !tight)) {
+        // Один бросок на препятствие, даже если до него осталось несколько шагов.
+        if (Math.random() < level.miss) {
+            p.missed = true;
+            return p.dir;
+        }
+        p.follow = null;
+        p.thinkIn = level.interval;
+        const a = room(p, left);
+        const b = room(p, right);
+        if (a < 0 && b < 0) return p.dir;
+        const preferLeft = a === b ? Math.random() < .5 : a > b;
+        const dir = preferLeft ? left : right;
+        if (tight) {
+            // Змейка: поперечный шаг равен толщине следа плюс пустой зазор.
+            p.follow = {dir: (p.dir + 2) % 4, steps: level.gap + 1, snake: true};
+        }
+        return dir;
+    }
+    if (p.follow) {
+        if (--p.follow.steps > 0) return p.dir;
+        const {dir, snake} = p.follow;
+        p.follow = null;
+        if (room(p, dir) > (snake ? 0 : 70)) {
+            if (snake) p.thinkIn = clearance(p.x, p.y, dir, 120);
+            return dir;
+        }
+    }
+    if (tight) return p.dir;
+    p.pursuitIn--;
+    if (--p.thinkIn > 0) return p.dir;
+    p.thinkIn = level.interval;
+    const target = intercept(p);
+    if (target && Math.random() < level.attack) {
+        // Пересекаем путь соперника и снова выходим на параллельный курс.
+        if (level.depth) p.follow = {dir: p.dir, steps: target.gap + 16};
+        return target.dir;
+    }
+    if (level.depth === 2) {
+        p.route = planFill(p);
+        if (p.route.length) return followRoute(p);
+    }
+    if (p.pursuitIn <= 0) {
+        p.pursuitIn = Math.round(65 + 150 * Math.random() + 55 * (2 - level.depth));
+        if (Math.random() < level.attack) return pursue(p);
+    }
+
+    if (level.depth === 2 && room(p, p.dir) < 70) {
+        const a = room(p, left);
+        const b = room(p, right);
+        if (Math.max(a, b) > 120) return a > b ? left : right;
+    }
+    return p.dir;
+}
+
+function crash(p, now) {
+    p.alive = false;
+    const particles = [];
+    for (let i = 0; i < 26; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 8 + Math.random() * 36;
+        particles.push({x: Math.cos(angle) * radius, y: Math.sin(angle) * radius});
+    }
+    p.burst = {start: now, particles};
+}
+
+function step(now) {
+    // Все принимают решения по одному снимку поля, в том числе при встречном ударе.
+    const moves = [];
+    for (const p of players) {
+        if (!p.alive) continue;
+        const dir = p.id <= humans ? (p.turns.shift() ?? p.dir) : botDirection(p);
+        moves.push({p, dir, x: p.x + dx[dir], y: p.y + dy[dir]});
+    }
+    for (const move of moves) {
+        const {p, dir, x, y} = move;
+        if (blocked(x, y) || moves.some(m => m !== move && m.x === x && m.y === y)) {
+            crash(p, now);
+            continue;
+        }
+        if (dir !== p.dir) p.corners.push({x: p.x, y: p.y});
+        p.dir = dir;
+        p.x = x;
+        p.y = y;
+        const cell = y * width + x;
+        p.trail.push(cell);
+        occupied[cell] = p.id;
+    }
+    running = players.filter(p => p.alive).length > 1;
+}
+
+function clearBursts(now) {
+    for (const p of players) {
+        if (!p.burst || now - p.burst.start < burstDuration) continue;
+        for (const cell of p.trail) occupied[cell] = 0;
+        p.trail = [];
+        p.corners = [];
+        p.burst = null;
+    }
+}
+
+function draw(now = 0) {
+    const ctx = screenContext;
+    const sx = arena.width / width;
+    const sy = arena.height / height;
+    const size = Math.max(1, Math.round(Math.min(sx, sy)));
+    ctx.fillStyle = "black";
+    ctx.fillRect(0, 0, arena.width, arena.height);
+    for (const p of players) {
+        if (!p.alive && !p.burst) continue;
+        ctx.fillStyle = p.color;
+        let x = Math.floor(p.x * sx);
+        let y = Math.floor(p.y * sy);
+        // Целые координаты сохраняют тонкие линии при любом масштабе окна.
+        for (let i = p.corners.length - 1; i >= 0; i--) {
+            const toX = Math.floor(p.corners[i].x * sx);
+            const toY = Math.floor(p.corners[i].y * sy);
+            ctx.fillRect(Math.min(x, toX), Math.min(y, toY),
+                Math.abs(x - toX) + size, Math.abs(y - toY) + size);
+            x = toX;
+            y = toY;
+        }
+        if (p.burst) {
+            const t = (now - p.burst.start) / burstDuration;
+            const spread = 1 - (1 - t) ** 2;
+            const dot = Math.max(1, Math.round(size * (3 - 2 * t)));
+            for (const particle of p.burst.particles) {
+                ctx.fillRect(Math.floor((p.x + particle.x * spread) * sx),
+                    Math.floor((p.y + particle.y * spread) * sy), dot, dot);
+            }
+        }
+    }
+}
+
+function frame(now) {
+    clearBursts(now);
+    elapsed += Math.min(100, now - lastTime);
+    lastTime = now;
+    while (running && elapsed >= stepMs) {
+        step(now);
+        elapsed -= stepMs;
+    }
+    draw(now);
+    if (running || players.some(p => p.burst)) {
+        frameId = requestAnimationFrame(frame);
+    } else {
+        const winner = players.find(p => p.alive);
+        result.firstElementChild.textContent = winner ? "Player " + winner.id + " wins!" : "Draw!";
+        result.style.color = winner?.color ?? colors[0];
+        result.hidden = false;
+    }
+}
+
+function turn(p, dir) {
+    const facing = p.turns.at(-1) ?? p.dir;
+    if (p.alive && p.turns.length < 2 && facing % 2 !== dir % 2) p.turns.push(dir);
+}
+
+const wasd = ["KeyW", "KeyD", "KeyS", "KeyA"];
+const arrows = ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft"];
+window.addEventListener("keydown", event => {
+    if (!menu.hidden || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (event.code === "Escape") {
+        toMenu();
+        return;
+    }
+    if (!running || event.repeat) return;
+    const arrow = arrows.indexOf(event.code);
+    const dir = arrow >= 0 ? arrow : wasd.indexOf(event.code);
+    if (dir < 0) return;
+    event.preventDefault();
+    turn(players[arrow >= 0 ? humans - 1 : 0], dir);
+});
+
+const touches = new Map();
+arena.onpointerdown = event => {
+    if (!running) return;
+    arena.setPointerCapture(event.pointerId);
+    const index = humans === 2 && event.clientY < innerHeight / 2 ? 1 : 0;
+    touches.set(event.pointerId, {x: event.clientX, y: event.clientY, index});
+};
+arena.onpointermove = event => {
+    const touch = touches.get(event.pointerId);
+    if (!running || !touch) return;
+    const x = event.clientX - touch.x;
+    const y = event.clientY - touch.y;
+    if (Math.max(Math.abs(x), Math.abs(y)) < 14) return;
+    turn(players[touch.index], Math.abs(x) > Math.abs(y) ? (x > 0 ? 1 : 3) : (y > 0 ? 2 : 0));
+    touch.x = event.clientX;
+    touch.y = event.clientY;
+};
+arena.onlostpointercapture = event => touches.delete(event.pointerId);
+window.addEventListener("resize", () => {
+    if (!menu.hidden) drawDecoration();
+    else {
+        fitCanvas(arena);
+        draw(performance.now());
+    }
+});
+solo.onclick = () => start(1);
+duo.onclick = () => start(2);
+result.onclick = toMenu;
+drawMenuArt();
+drawDecoration();
+</script>
+</body>
+</html>
