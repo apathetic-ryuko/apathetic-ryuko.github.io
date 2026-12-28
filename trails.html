@@ -590,25 +590,32 @@ function pursue(p) {
     return room(p, dir) > 90 ? dir : p.dir;
 }
 
-// Шаг витка 5 клеток оставляет четыре пустых ряда. Обратно идём
-// между витками, со сдвигом на две клетки к центру квадрата.
-function spiralRoute(dir, turn, size) {
+const spiralExit = 6;
+
+function spiralRoute(dir, turn, size, returnOffset) {
+    // Между витками резервируем место под обратный след и два зазора.
+    // Без выхода шаг равен толщине следа плюс один зазор.
+    const stride = returnOffset ? 2 * returnOffset : level.gap + 1;
+    // Совмещаем конец спирали с серединой прохода, чтобы в центре
+    // хватило места для двух поворотов и не осталось незаполненных рядов.
+    let length = size - (size - returnOffset) % stride;
     const route = [];
-    let length = size;
-    while (length >= 10) {
+    while (length >= stride) {
         route.push({dir, steps: length});
         dir = (dir + turn) % 4;
-        if (route.length >= 3 && route.length % 2 === 1) length -= 5;
+        if (route.length >= 3 && route.length % 2 === 1) length -= stride;
     }
+    if (!returnOffset) return route;
+
     const count = route.length;
-    route.push({dir, steps: 2});
+    route.push({dir, steps: returnOffset});
     for (let i = count - 1; i >= 0; i--) {
         const leg = route[i];
-        // На каждом внутреннем углу срезаем по две клетки с конца отрезка.
+        // На обратном пути каждый внутренний угол сдвигается к центру.
         let steps = leg.steps;
-        if (i < count - 1) steps -= 2;
-        if (i > 0) steps -= 2;
-        else steps += 6; // Выезжаем за пределы квадрата.
+        if (i < count - 1) steps -= returnOffset;
+        if (i > 0) steps -= returnOffset;
+        else steps += spiralExit;
         route.push({dir: (leg.dir + 2) % 4, steps});
     }
     return route;
@@ -632,7 +639,11 @@ function planFill(p) {
     if (ahead < minSize + 2 || ahead > 120) return [];
     const left = clearance(p.x, p.y, (p.dir + 3) % 4, 240);
     const right = clearance(p.x, p.y, (p.dir + 1) % 4, 240);
-    if (left + right > 240) return [];
+    if (left + right > 240 || Math.max(left, right) < minSize + 2) return [];
+
+    const spiral = Math.random() < .5;
+    const withReturn = spiral && Math.random() >= .1;
+    const returnOffset = withReturn ? 2 * level.gap + 1 : 0;
 
     let bestSize = 0;
     let bestTurn;
@@ -640,9 +651,12 @@ function planFill(p) {
         let size = Math.min(maxSize, ahead - 2, (turn === 1 ? right : left) - 2);
         if (size < minSize || size <= bestSize) continue;
         const side = (p.dir + turn) % 4;
-        const exitX = p.x + 2 * dx[side];
-        const exitY = p.y + 2 * dy[side];
-        if (clearance(exitX, exitY, (p.dir + 2) % 4, 7) < 7) continue;
+        if (withReturn) {
+            const exitX = p.x + returnOffset * dx[side];
+            const exitY = p.y + returnOffset * dy[side];
+            const exitLength = spiralExit + level.gap;
+            if (clearance(exitX, exitY, (p.dir + 2) % 4, exitLength) < exitLength) continue;
+        }
 
         // Уменьшаем квадрат до ближайшего препятствия с запасом на поворот.
         for (let row = 1; row <= size + 1; row++) {
@@ -661,9 +675,8 @@ function planFill(p) {
         }
     }
     if (bestSize < minSize) return [];
-    // Один выбор на весь квадрат, пока соперник не перекроет маршрут.
-    return Math.random() < .5
-        ? spiralRoute(p.dir, bestTurn, bestSize)
+    return spiral
+        ? spiralRoute(p.dir, bestTurn, bestSize, returnOffset)
         : snakeRoute(p.dir, bestTurn, bestSize);
 }
 
