@@ -20,15 +20,15 @@
 #menu output {color:var(--ink); font: bold 15px Consolas,monospace}
 #menu .row {gap:8px; cursor:pointer}
 .shield {border-top:1px solid var(--rule); padding-top:18px; margin-top:14px}
-#speed,#god {appearance:none; margin:0; color:inherit}
+#speed,:is(#god,#checkpoints) {appearance:none; margin:0; color:inherit}
 #speed {display:block; width:100%; height:32px; margin-top:7px;
     background:linear-gradient(to right,var(--ink) var(--fill),var(--rule) var(--fill)) center/100% 4px no-repeat}
 #speed::-webkit-slider-thumb {appearance:none; width:16px; height:16px; background:var(--ink); border-radius:50%; box-shadow:0 0 0 3px var(--paper)}
 #speed::-moz-range-thumb {background:var(--ink);border:0;width:16px;height:16px}
-#god {background:var(--rule); width:42px; height:24px; padding:4px; border-radius:20px}
-#god::after {content:""; display:block; width:16px; height:16px; border-radius:50%; background:var(--ink)}
-#god:checked {background:var(--ink)}
-#god:checked::after {transform:translateX(18px);background:var(--paper)}
+:is(#god,#checkpoints) {background:var(--rule); width:42px; height:24px; padding:4px; border-radius:20px}
+:is(#god,#checkpoints)::after {content:""; display:block; width:16px; height:16px; border-radius:50%; background:var(--ink)}
+:is(#god,#checkpoints):checked {background:var(--ink)}
+:is(#god,#checkpoints):checked::after {transform:translateX(18px);background:var(--paper)}
 .actions {display:grid; gap:7px}
 #menu .primary {background:var(--ink); color:var(--paper); font-weight:bold}
 #menu .primary:hover {opacity:.82}
@@ -51,8 +51,8 @@
 [data-design="2"] .top {border-bottom:2px dashed #888; padding-bottom:14px}
 [data-design="2"] #speed {background-size:100% 16px; mask:repeating-linear-gradient(90deg,black 0 calc(10% - 3px),transparent calc(10% - 3px) 10%)}
 [data-design="2"] #speed::-webkit-slider-thumb {border-radius:0; width:10%; box-shadow:none}
-[data-design="2"] #god {border-radius:0}
-[data-design="2"] #god::after {border-radius:0}
+[data-design="2"] :is(#god,#checkpoints) {border-radius:0}
+[data-design="2"] :is(#god,#checkpoints)::after {border-radius:0}
 [data-design="2"] .shield {border:0; padding-top:0}
 [data-design="2"] .primary::before {content:"▶ "; font-size:12px}
 [data-design="2"] .actions {text-transform:uppercase}

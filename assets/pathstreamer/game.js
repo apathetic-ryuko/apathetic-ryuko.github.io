@@ -4,11 +4,19 @@ const $ = id => document.getElementById(id);
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d', {alpha:false});
 const menu = $('menu'), music = $('music'), hint = $('hint');
-const size = canvas.width, radius = 7.1;
+const size = canvas.width, radius = 6.6;
 const finishY = size * 0.30;
 const level = new Image();
 const percentLabel = $('percent'), progressBar = $('bar');
 const speedInput = $('speed'), godInput = $('god');
+const checkpointInput = $('checkpoints');
+// Centers of the two white corridors in level.png, in map coordinates.
+const checkpoints = [
+    {percent:33, mapX:343.5, mapY:4023},
+    {percent:66, mapX:395, mapY:2136}
+];
+let saved = null;
+let nextCheckpoint = 0;
 let shownPercent = -1;
 let state = 'loading', mask, left, camera, x, y, lastTime, pointer;
 let soundOn = true, finished = false;
@@ -100,11 +108,14 @@ function arm(mode) {
     hint.hidden = false;
     hint.classList.toggle('start', mode === 'ready');
     hint.textContent = mode === 'ready' ? 'Press on the ball to start' : 'Press on the ball to resume';
-    hint.style.top = mode === 'paused' && Math.abs(y-size/2) < 60 ? '25%' : '50%';
+    if (mode === 'checkpoint') hint.textContent = 'Move to the ball to resume';
+    hint.style.top = Math.abs(y-size/2) < 60 ? '25%' : '50%';
     draw();
 }
 
 function reset() {
+    saved = null;
+    nextCheckpoint = 0;
     music.pause();
     music.currentTime = 0;
     finished = false;
@@ -113,6 +124,23 @@ function reset() {
     x = left + 234;
     y = size - 42;
     arm('ready');
+}
+
+function updateRetry() {
+    const retry = $('retry');
+    retry.hidden = finished || !saved || !checkpointInput.checked;
+    retry.textContent = retry.hidden ? '' : 'Продолжить с ' + saved.percent + '%';
+    $('outcome').ariaLabel = retry.hidden ? 'Вернуться на старт' : retry.textContent;
+}
+
+function retryLevel() {
+    if (finished || !saved || !checkpointInput.checked) return reset();
+    $('outcome').hidden = true;
+    x = left + saved.mapX;
+    y = size / 2;
+    camera = saved.mapY - y;
+    music.currentTime = saved.musicTime;
+    arm('checkpoint');
 }
 
 function endGame(won) {
@@ -124,6 +152,7 @@ function endGame(won) {
     const outcome = $('outcome');
     outcome.classList.toggle('win', won);
     outcome.firstElementChild.textContent = won ? "You've WON!!!" : 'GAME OVER';
+    updateRetry();
     outcome.hidden = false;
 }
 
@@ -167,6 +196,13 @@ function advance(nx, ny, time) {
         x = tx;
         y = ty;
         camera = top;
+        if (checkpointInput.checked) {
+            const target = checkpoints[nextCheckpoint];
+            if (target && progress() >= target.percent) {
+                saved = {...target, musicTime:music.currentTime};
+                nextCheckpoint++;
+            }
+        }
         if (camera === 0 && y < finishY) {
             endGame(true);
             return;
@@ -190,8 +226,7 @@ function position(event, rect = canvas.getBoundingClientRect()) {
 }
 const onBall = (px,py) => Math.hypot(px-x,py-y) <= radius;
 
-canvas.onpointerdown = event => {
-    if (!['ready','paused'].includes(state) || event.button !== 0) return;
+function startAtBall(event) {
     const [px,py] = position(event);
     if (!onBall(px,py)) return;
     pointer = event.pointerId;
@@ -202,8 +237,12 @@ canvas.onpointerdown = event => {
     playMusic();
     advance(px,py,lastTime);
     frame(lastTime);
+}
+canvas.onpointerdown = event => {
+    if (['ready','paused','checkpoint'].includes(state) && event.button === 0) startAtBall(event);
 };
 canvas.onpointermove = event => {
+    if (state === 'checkpoint') return startAtBall(event);
     if (state !== 'running') {
         canvas.style.cursor = onBall(...position(event)) ? 'pointer' : 'default';
         return;
@@ -240,7 +279,14 @@ menu.oncancel = event => { event.preventDefault(); closeMenu(); };
 $('settings').onclick = () => openMenu();
 $('resume').onclick = $('close').onclick = () => closeMenu();
 $('restart').onclick = () => closeMenu(true);
-$('outcome').onclick = reset;
+$('outcome').onclick = retryLevel;
+checkpointInput.onchange = () => {
+    if (!checkpointInput.checked) {
+        saved = null;
+        nextCheckpoint = 0;
+    }
+    if (state === 'ended') updateRetry();
+};
 $('speed').oninput = () => {
     const speed = Number($('speed').value);
     $('value').textContent = speed + ' / 10';
