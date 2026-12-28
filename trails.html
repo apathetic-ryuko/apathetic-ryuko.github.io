@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-menu="gold-2">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -256,17 +256,7 @@
         #logo { width: 210px; }
     }
 </style>
-<script>
-    const menuVariant = new URLSearchParams(location.search).get("menu") || "gold-2";
-    const goldMenu = /^gold-[1-6]$/.test(menuVariant);
-    if (goldMenu || /^[1-6]$/.test(menuVariant)) {
-        document.documentElement.dataset.menu = menuVariant;
-        const styles = document.createElement("link");
-        styles.rel = "stylesheet";
-        styles.href = goldMenu ? "assets/trails/gold.css" : "assets/trails/menus.css";
-        document.head.append(styles);
-    }
-</script>
+<link rel="stylesheet" href="assets/trails/gold.css">
 </head>
 <body>
 <canvas id="arena" hidden aria-label="Игровое поле"></canvas>
@@ -376,49 +366,6 @@ function fitCanvas(canvas) {
     canvas.height = Math.round(innerHeight * devicePixelRatio);
 }
 
-function drawDecoration() {
-    if (goldMenu) return;
-    fitCanvas(decoration);
-    const ctx = decoration.getContext("2d");
-    if (window.drawMenuScene) {
-        window.drawMenuScene(ctx);
-        return;
-    }
-    const w = decoration.width;
-    const h = decoration.height;
-    const compact = innerWidth < 1020 || innerHeight < 600;
-    const thickness = Math.round((compact ? 2 : 3) * devicePixelRatio);
-    function trail(color, points) {
-        ctx.fillStyle = color;
-        let x, y;
-        for (const [u, v] of points) {
-            const nx = Math.round(w * u / 100);
-            const ny = Math.round(h * v / 100);
-            if (x !== undefined) {
-                ctx.fillRect(Math.min(x, nx), Math.min(y, ny),
-                    Math.abs(x - nx) + thickness, Math.abs(y - ny) + thickness);
-            }
-            x = nx;
-            y = ny;
-        }
-        ctx.shadowColor = color;
-        ctx.shadowBlur = 5 * thickness;
-        ctx.fillRect(x - 1.5 * thickness, y - 1.5 * thickness, 4 * thickness, 4 * thickness);
-        ctx.shadowBlur = 0;
-    }
-    if (compact) {
-        trail(colors[1], [[26,0],[26,6],[5,6],[5,16]]);
-        trail(colors[3], [[100,17],[94,17],[94,7],[73,7]]);
-        trail(colors[2], [[0,70],[5,70],[5,83],[18,83]]);
-        trail(colors[0], [[98,100],[98,86],[92,86],[92,74]]);
-    } else {
-        trail(colors[1], [[32,0],[32,12],[12,12],[12,32],[21,32]]);
-        trail(colors[3], [[100,36],[89,36],[89,16],[76,16],[76,24]]);
-        trail(colors[2], [[0,62],[15,62],[15,82],[26,82],[26,74]]);
-        trail(colors[0], [[72,100],[72,86],[87,86],[87,64],[79,64]]);
-    }
-}
-
 function showControls(two) {
     menu.classList.toggle("two", two);
     document.querySelector("#join").textContent = two ? "+" : "или";
@@ -492,7 +439,6 @@ function toMenu() {
     players = occupied = null;
     touches.clear();
     showControls(duo.matches(":hover"));
-    drawDecoration();
 }
 
 function blocked(x, y) {
@@ -953,8 +899,7 @@ arena.onpointermove = event => {
 };
 arena.onlostpointercapture = event => touches.delete(event.pointerId);
 window.addEventListener("resize", () => {
-    if (!menu.hidden) drawDecoration();
-    else {
+    if (menu.hidden) {
         fitCanvas(arena);
         draw(performance.now());
     }
@@ -963,13 +908,7 @@ solo.onclick = () => start(1);
 duo.onclick = () => start(2);
 result.onclick = toMenu;
 drawMenuArt();
-drawDecoration();
-if (document.documentElement.dataset.menu) {
-    const scene = document.createElement("script");
-    scene.src = goldMenu ? "assets/trails/gold.js" : "assets/trails/menus.js";
-    scene.onload = drawDecoration;
-    document.body.append(scene);
-}
 </script>
+<script src="assets/trails/gold.js"></script>
 </body>
 </html>

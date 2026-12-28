@@ -13,9 +13,7 @@ let shownPercent = -1;
 let state = 'loading', mask, left, camera, x, y, lastTime, pointer;
 let soundOn = true, finished = false;
 music.volume = 0.6;
-const params = new URLSearchParams(location.search);
-const design = params.get('menu');
-menu.dataset.design = /^[1-5]$/.test(design) ? design : '5';
+menu.dataset.design = '5';
 
 function decodeMask() {
     const data = atob(maskRuns);
@@ -259,23 +257,6 @@ level.onload = () => {
     left = (size-level.width)/2;
     mask = decodeMask();
     reset();
-    // The design gallery opens the same dialog as the game.
-    if (design === menu.dataset.design) {
-        const scene = params.get('scene');
-        if (scene === 'win' || scene === 'loss') {
-            hint.hidden = true;
-            if (scene === 'win') {
-                camera = 0;
-                x = left + 233;
-                y = finishY - 1;
-            }
-            endGame(scene === 'win');
-        } else if (scene === 'pause') {
-            state = 'running';
-            hint.hidden = true;
-        }
-        openMenu();
-    }
 };
 level.onerror = () => { hint.textContent = 'Карта не загрузилась'; };
 level.src = new URL('level.png', document.currentScript.src).href;

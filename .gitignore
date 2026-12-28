@@ -1,3 +1,12 @@
 # Local menu previews
 /trails-menus.html
 /pathstreamer-menus.html
+/trails-preview.html
+/pathstreamer-preview.html
+/assets/pathstreamer/preview.js
+/assets/trails/menus.css
+/assets/trails/menus.js
+
+# Local soundtrack alternative and mask generator
+/assets/pathstreamer/stream.mp3
+/assets/pathstreamer/build_mask.py
