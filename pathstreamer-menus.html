@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pathstreamer — варианты настроек</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1700px;padding:clamp(16px,3vw,54px);background:#101010;color:#eee;font:16px Arial,sans-serif}
+header,nav,a{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,a{justify-content:space-between}
+header{margin-bottom:26px;gap:20px}
+h1{font-size:clamp(24px,3vw,38px);letter-spacing:-.04em;margin:6px 0}
+small,b{font:14px Consolas,monospace;color:#aaa;letter-spacing:.08em}
+button{color:#ccc;border:1px solid #444;background:none;border-radius:20px;font:inherit;cursor:pointer;padding:9px 14px}
+button:hover{border-color:white}
+button[aria-pressed=true]{color:#111;background:#eee}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:26px 20px}
+article{min-width:0}
+.frame{aspect-ratio:1.04;overflow:hidden;border:1px solid #383838;background:black}
+iframe{width:576px;height:554px;transform-origin:top left;border:0}
+a{text-decoration:none;color:#eee;font-weight:bold;font-size:18px;padding:13px 0;justify-content:flex-start}
+a::after{content:"↗";margin-left:auto;font-weight:normal}
+a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<header>
+<div><small>PATHSTREAMER</small><h1>Варианты настроек</h1></div>
+<nav aria-label="Экран игры">
+<button data-scene="pause" aria-pressed="true">Пауза</button>
+<button data-scene="win" aria-pressed="false">Победа</button>
+<button data-scene="loss" aria-pressed="false">Проигрыш</button>
+</nav>
+</header>
+<main></main>
+<script>
+const names=['Белая трасса','Аркада','Светлая полоса','Матовое стекло','Компактная панель'];
+const resize=new ResizeObserver(entries=>{
+    for(const entry of entries) entry.target.firstChild.style.transform='scale('+entry.contentRect.width/576+')';
+});
+for(const [i,name] of names.entries()){
+    const item=document.createElement('article');
+    item.innerHTML='<div class="frame"><iframe title="'+name+'"></iframe></div><a><b>0'+(i+1)+'</b>'+name+'</a>';
+    document.querySelector('main').append(item);
+    resize.observe(item.firstChild);
+}
+function show(button){
+    document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b===button));
+    document.querySelectorAll('article').forEach((item,i)=>{
+        const url='pathstreamer.html?menu='+(i+1)+'&scene='+button.dataset.scene;
+        item.querySelector('a').href=url;
+        item.querySelector('iframe').src=url;
+    });
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b));
+show(document.querySelector('button'));
+</script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pathstreamer</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--accent:#ddd;--line:#393939}
+body{margin:0;background:#000;color:#fff;font:15px Consolas,monospace;display:grid;place-items:center;min-height:100dvh;user-select:none}
+main{width:min(96vw,calc(100dvh - 116px),880px)}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between}
+header{height:56px;justify-content:flex-end}
+#sound{color:#aaa}
+#sound:hover,#sound:focus-visible{color:#eee}
+small{font-size:12px;letter-spacing:.08em;color:#bbb}
+#percent{color:#ddd;display:inline-block;min-width:5ch;text-align:right}
+#box{position:relative;background:black;box-shadow:0 0 0 1px var(--line),0 14px 40px #0004}
+canvas{display:block;width:100%;aspect-ratio:1;touch-action:none}
+#outcome{position:absolute;inset:0;width:100%;height:100%;padding:0;container-type:inline-size;color:#f00}
+#outcome.win{color:#00ff86}
+#outcome span{position:absolute;left:0;right:0;top:38%;transform:translateY(-50%);font:14cqw/1 Arial,sans-serif;white-space:nowrap}
+#bar{position:absolute;bottom:0;height:3px;background:#ddd;pointer-events:none}
+#hint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);white-space:nowrap;color:var(--accent);font:clamp(16px,min(5vw,4vh),36px) Arial,sans-serif;text-shadow:0 1px 3px #000,0 0 5px #000;pointer-events:none}
+footer{height:58px}
+button,input{cursor:pointer;accent-color:var(--accent)}
+button{font:inherit;background:none;border:none;color:#ccc;padding:10px 0}
+button:hover,button:focus-visible{color:var(--accent)}
+kbd{font:12px Consolas,monospace;border:1px solid #676767;border-radius:4px;padding:2px 6px}
+#shield{color:var(--accent);font-size:12px}
+@media(max-width:500px){footer,small{font-size:11px}#shield{font-size:10px}}
+</style>
+<link rel="stylesheet" href="assets/pathstreamer/menus.css">
+</head>
+<body>
+<main>
+<header><small>УРОВЕНЬ 01 <b id="percent">0%</b></small></header>
+<div id="box">
+<canvas width="640" height="640" aria-label="Когда прокрутка закончится, проведите шар выше финишной линии по белой дорожке"></canvas>
+<div id="bar"></div><div id="hint">Загрузка…</div>
+<button id="outcome" hidden aria-label="Вернуться на старт"><span role="status"></span></button>
+</div>
+<footer>
+<button id="sound">♫ Музыка вкл.</button>
+<span id="shield" hidden>Неуязвимость</span>
+<button id="settings"><kbd>Esc</kbd> Настройки</button>
+</footer>
+</main>
+<dialog id="menu" aria-labelledby="title">
+<div class="top">
+<h2 id="title">Настройки</h2>
+<button id="close" aria-label="Закрыть настройки">×</button>
+</div>
+<svg class="route" viewBox="0 0 320 50" fill="none" aria-hidden="true">
+<path d="M-5 24H36Q43 24 43 31V36Q43 43 50 43H99Q106 43 106 36V14Q106 7 113 7H168Q175 7 175 14V26Q175 33 182 33H231Q238 33 238 26V17Q238 10 245 10H326" stroke="currentColor" stroke-width="12"/>
+<circle cx="137" cy="7" r="4"/>
+</svg>
+<div class="controls">
+<div class="speed">
+<label class="row" for="speed">Скорость <output id="value" for="speed">5 / 10</output></label>
+<input id="speed" type="range" min="1" max="10" value="5">
+</div>
+<label class="row shield">Неуязвимость <input type="checkbox" id="god"></label>
+</div>
+<div class="actions">
+<button id="resume" class="primary">Продолжить</button>
+<button id="restart">Начать заново</button>
+</div>
+</dialog>
+<audio id="music" src="assets/pathstreamer/nes-v2.mp3" loop preload="auto"></audio>
+<script src="assets/pathstreamer/mask.js"></script><script src="assets/pathstreamer/game.js"></script>
+</body>
+</html>

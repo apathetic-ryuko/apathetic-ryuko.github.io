@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trails — варианты меню</title>
+<style>
+    * { box-sizing: border-box; }
+    body {
+        background: #101013;
+        margin: 0 auto;
+        padding: clamp(18px, 3.5vw, 64px);
+        max-width: 2000px;
+        font: 16px Arial, sans-serif;
+        color: #f5f5f7;
+    }
+    header, .caption { display: flex; justify-content: space-between; align-items: center; }
+    header { margin-bottom: 32px; gap: 20px; }
+    h1 { font-size: clamp(24px, 3vw, 42px); margin: 0; letter-spacing: -0.05em; }
+    h1 span { color: #ffe521; margin-right: .4em; }
+    a { color: inherit; text-decoration: none; }
+    nav { display: flex; flex-wrap: wrap; gap: 12px 22px; }
+    header a { color: #bbb; font-size: 15px; }
+    a:hover, a:focus-visible { color: #ffe521; }
+    main {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 30px clamp(16px, 2vw, 40px);
+    }
+    .preview {
+        display: block;
+        overflow: hidden;
+        aspect-ratio: 16 / 9;
+        border-radius: 9px;
+        outline: 1px solid #ffffff24;
+        background: #050507;
+        position: relative;
+    }
+    a:hover .preview { outline: 2px solid currentColor; }
+    iframe {
+        border: 0;
+        width: 1280px;
+        height: 720px;
+        pointer-events: none;
+        position: absolute;
+        transform-origin: top left;
+    }
+    .caption { margin-top: 15px; font-size: clamp(17px, 1.4vw, 24px); font-weight: bold; }
+    .caption::after { content: "↗"; font-weight: normal; }
+    @media (max-width: 1100px) { main { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 680px) {
+        main { grid-template-columns: 1fr; }
+        header { flex-direction: column; align-items: start; }
+    }
+</style>
+</head>
+<body>
+<header>
+    <h1><span>Trails</span>Варианты меню</h1>
+    <nav>
+        <a id="other" href="?set=classic">Первая подборка</a>
+        <a href="trails.html">Текущее меню ↗</a>
+    </nav>
+</header>
+<main></main>
+<script>
+    const classic = new URLSearchParams(location.search).get("set") === "classic";
+    const names = classic
+        ? ["Неоновый город", "Афиша", "Терминал", "Линии", "Консоль", "Гран-при"]
+        : ["Аркада", "Неоновый контур", "Форсаж", "Ретро-вейв", "Выбор пилота", "Минимализм"];
+    if (classic) {
+        const other = document.querySelector("#other");
+        other.href = "trails-menus.html";
+        other.textContent = "Gold Violet";
+    }
+    const resize = new ResizeObserver(entries => {
+        for (const entry of entries) {
+            const frame = entry.target.querySelector("iframe");
+            frame.style.transform = "scale(" + entry.contentRect.width / frame.offsetWidth + ")";
+        }
+    });
+    names.forEach((name, i) => {
+        const link = document.createElement("a");
+        link.href = "trails.html?menu=" + (classic ? "" : "gold-") + (i + 1);
+        link.innerHTML = '<span class="preview"><iframe tabindex="-1" aria-hidden="true" inert></iframe></span><span class="caption"></span>';
+        link.querySelector("iframe").src = link.href;
+        link.querySelector(".caption").textContent = (i + 1) + ". " + name;
+        document.querySelector("main").append(link);
+        resize.observe(link.querySelector(".preview"));
+    });
+</script>
+</body>
+</html>

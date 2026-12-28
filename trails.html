@@ -256,6 +256,17 @@
         #logo { width: 210px; }
     }
 </style>
+<script>
+    const menuVariant = new URLSearchParams(location.search).get("menu") || "gold-2";
+    const goldMenu = /^gold-[1-6]$/.test(menuVariant);
+    if (goldMenu || /^[1-6]$/.test(menuVariant)) {
+        document.documentElement.dataset.menu = menuVariant;
+        const styles = document.createElement("link");
+        styles.rel = "stylesheet";
+        styles.href = goldMenu ? "assets/trails/gold.css" : "assets/trails/menus.css";
+        document.head.append(styles);
+    }
+</script>
 </head>
 <body>
 <canvas id="arena" hidden aria-label="Игровое поле"></canvas>
@@ -269,8 +280,8 @@
             <legend>Сложность ботов</legend>
             <div class="levels">
                 <label><input type="radio" name="level" value="easy"><span>Лёгкая</span></label>
-                <label><input type="radio" name="level" value="normal" checked><span>Средняя</span></label>
-                <label><input type="radio" name="level" value="hard"><span>Высокая</span></label>
+                <label><input type="radio" name="level" value="normal"><span>Средняя</span></label>
+                <label><input type="radio" name="level" value="hard" checked><span>Высокая</span></label>
                 <label><input type="radio" name="level" value="max"><span>Максимальная</span></label>
             </div>
         </fieldset>
@@ -366,8 +377,13 @@ function fitCanvas(canvas) {
 }
 
 function drawDecoration() {
+    if (goldMenu) return;
     fitCanvas(decoration);
     const ctx = decoration.getContext("2d");
+    if (window.drawMenuScene) {
+        window.drawMenuScene(ctx);
+        return;
+    }
     const w = decoration.width;
     const h = decoration.height;
     const compact = innerWidth < 1020 || innerHeight < 600;
@@ -948,6 +964,12 @@ duo.onclick = () => start(2);
 result.onclick = toMenu;
 drawMenuArt();
 drawDecoration();
+if (document.documentElement.dataset.menu) {
+    const scene = document.createElement("script");
+    scene.src = goldMenu ? "assets/trails/gold.js" : "assets/trails/menus.js";
+    scene.onload = drawDecoration;
+    document.body.append(scene);
+}
 </script>
 </body>
 </html>
