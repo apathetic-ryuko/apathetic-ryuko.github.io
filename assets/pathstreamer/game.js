@@ -271,9 +271,28 @@ canvas.onpointercancel = pause;
 window.onblur = window.onresize = pause;
 document.onvisibilitychange = () => { if (document.hidden) pause(); };
 document.onkeydown = event => {
-    if (event.key !== 'Escape') return;
+    if (event.key === 'Escape') {
+        event.preventDefault();
+        if (!event.repeat) menu.open ? closeMenu() : openMenu();
+        return;
+    }
+    if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing || event.repeat) return;
+    switch (event.code) {
+        case 'KeyX':
+            speedInput.stepUp();
+            updateSpeed();
+            break;
+        case 'KeyZ':
+            speedInput.stepDown();
+            updateSpeed();
+            break;
+        case 'KeyI':
+            godInput.checked = !godInput.checked;
+            break;
+        default:
+            return;
+    }
     event.preventDefault();
-    if (!event.repeat) menu.open ? closeMenu() : openMenu();
 };
 menu.oncancel = event => { event.preventDefault(); closeMenu(); };
 $('settings').onclick = () => openMenu();
@@ -287,12 +306,14 @@ checkpointInput.onchange = () => {
     }
     if (state === 'ended') updateRetry();
 };
-$('speed').oninput = () => {
-    const speed = Number($('speed').value);
-    $('value').textContent = speed + ' / 10';
-    menu.style.setProperty('--fill', (speed - 1) / 9 * 100 + '%');
-};
-$('god').onchange = () => { $('shield').hidden = !$('god').checked; };
+function updateSpeed() {
+    const min = Number(speedInput.min), max = Number(speedInput.max);
+    const speed = speedInput.valueAsNumber;
+    $('value').textContent = speed + ' / ' + max;
+    menu.style.setProperty('--fill', (speed - min) / (max - min) * 100 + '%');
+}
+speedInput.oninput = updateSpeed;
+updateSpeed();
 $('sound').onclick = () => {
     soundOn = !soundOn;
     $('sound').textContent = soundOn ? '♫ Музыка вкл.' : '♫ Музыка выкл.';

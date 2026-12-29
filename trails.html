@@ -400,7 +400,8 @@ function rider(id, x, y, dir) {
     return {
         id, x, y, dir, color: colors[id - 1], alive: true,
         trail: [cell], corners: [{x, y}], turns: [],
-        missed: false, thinkIn: 0, pursuitIn: 520, follow: null, route: [], burst: null
+        missed: false, thinkIn: 0, pursuitIn: 520, follow: null, route: [], burst: null,
+        skipFill: false
     };
 }
 
@@ -591,11 +592,12 @@ function pursue(p) {
 }
 
 const spiralExit = 6;
+const spiralGapMultiplier = 2;
 
 function spiralRoute(dir, turn, size, returnOffset) {
     // Между витками резервируем место под обратный след и два зазора.
     // Без выхода шаг равен толщине следа плюс один зазор.
-    const stride = returnOffset ? 2 * returnOffset : level.gap + 1;
+    const stride = returnOffset ? 2 * returnOffset : spiralGapMultiplier * level.gap + 1;
     // Совмещаем конец спирали с серединой прохода, чтобы в центре
     // хватило места для двух поворотов и не осталось незаполненных рядов.
     let length = size - (size - returnOffset) % stride;
@@ -632,7 +634,45 @@ function snakeRoute(dir, turn, size) {
     return route;
 }
 
+// Ищем выход за пределы локального участка, в том числе за поворотом.
+// Буферы общие для всех ботов, проверка выполняется только перед змейкой.
+const escapeDistance = 240;
+const searchWidth = 2 * escapeDistance + 1;
+const visited = new Uint8Array(searchWidth * searchWidth);
+const frontier = new Int32Array(visited.length);
+
+function hasEscape(p) {
+    visited.fill(0);
+    const center = escapeDistance * searchWidth + escapeDistance;
+    frontier[0] = center;
+    visited[center] = 1;
+    let count = 1;
+    while (count > 0) {
+        const cell = frontier[--count];
+        const x = cell % searchWidth - escapeDistance;
+        const y = Math.floor(cell / searchWidth) - escapeDistance;
+        if (Math.abs(x) === escapeDistance || Math.abs(y) === escapeDistance) return true;
+        const pos = {x: p.x + x, y: p.y + y};
+        for (let dir = 0; dir < 4; dir++) {
+            const next = cell + dx[dir] + dy[dir] * searchWidth;
+            if (visited[next] || !fits(pos, dir)) continue;
+            visited[next] = 1;
+            frontier[count++] = next;
+        }
+    }
+    return false;
+}
+
+function allowSnake(p) {
+    if (p.skipFill) return false;
+    if (!hasEscape(p) || Math.random() < .1) return true;
+    // До поворота не повторяем бросок каждые несколько клеток.
+    p.skipFill = true;
+    return false;
+}
+
 function planFill(p) {
+    if (p.skipFill) return [];
     const minSize = 60;
     const maxSize = 90;
     const ahead = clearance(p.x, p.y, p.dir, 121);
@@ -643,7 +683,7 @@ function planFill(p) {
 
     const spiral = Math.random() < .5;
     const withReturn = spiral && Math.random() >= .1;
-    const returnOffset = withReturn ? 2 * level.gap + 1 : 0;
+    const returnOffset = withReturn ? 2 * spiralGapMultiplier * level.gap + 1 : 0;
 
     let bestSize = 0;
     let bestTurn;
@@ -675,9 +715,8 @@ function planFill(p) {
         }
     }
     if (bestSize < minSize) return [];
-    return spiral
-        ? spiralRoute(p.dir, bestTurn, bestSize, returnOffset)
-        : snakeRoute(p.dir, bestTurn, bestSize);
+    if (spiral) return spiralRoute(p.dir, bestTurn, bestSize, returnOffset);
+    return allowSnake(p) ? snakeRoute(p.dir, bestTurn, bestSize) : [];
 }
 
 function followRoute(p) {
@@ -726,7 +765,7 @@ function botDirection(p) {
         if (a < 0 && b < 0) return p.dir;
         const preferLeft = a === b ? Math.random() < .5 : a > b;
         const dir = preferLeft ? left : right;
-        if (tight) {
+        if (tight && allowSnake(p)) {
             // Змейка: поперечный шаг равен толщине следа плюс пустой зазор.
             p.follow = {dir: (p.dir + 2) % 4, steps: level.gap + 1, snake: true};
         }
@@ -799,7 +838,10 @@ function step(now) {
             crash(p, now);
             continue;
         }
-        if (dir !== p.dir) p.corners.push({x: p.x, y: p.y});
+        if (dir !== p.dir) {
+            p.corners.push({x: p.x, y: p.y});
+            p.skipFill = false;
+        }
         p.dir = dir;
         p.x = x;
         p.y = y;
@@ -811,12 +853,24 @@ function step(now) {
 }
 
 function clearBursts(now) {
+    let removed = false;
     for (const p of players) {
         if (!p.burst || now - p.burst.start < burstDuration) continue;
         for (const cell of p.trail) occupied[cell] = 0;
         p.trail = [];
         p.corners = [];
         p.burst = null;
+        removed = true;
+    }
+    if (!removed) return;
+    // Исчезнувший след мог открыть проход посреди уже начатой змейки.
+    for (const p of players) {
+        if (!p.alive || (!p.follow?.snake && !p.route.some(leg => leg.nextRow))) continue;
+        if (!allowSnake(p)) {
+            p.route = [];
+            p.follow = null;
+            p.thinkIn = 0;
+        }
     }
 }
 
