@@ -96,3 +96,22 @@
 @media(max-width:440px){
     #menu {padding:18px}
 }
+
+#series {
+    font:inherit; color:var(--ink); background:#171717;
+    border:1px solid var(--rule); border-radius:3px; padding:7px 10px;
+    cursor:pointer;
+}
+#stages {margin-top:14px}
+#numbers {display:grid; grid-template-columns:repeat(5,1fr); gap:6px}
+#menu #numbers button {padding:8px 0; border:1px solid var(--rule)}
+#menu #numbers button:hover {border-color:var(--ink)}
+#menu #numbers button[aria-pressed=true] {color:var(--paper); background:var(--ink)}
+#stageName {text-align:center; margin-top:10px; font-size:14px; color:#ddd}
+.level-picker {border-bottom:1px solid var(--rule);padding-bottom:16px}
+@media(max-height:680px){
+    #menu[data-design="5"] {padding:14px 18px}
+    [data-design="5"] .controls {gap:9px;margin:10px 0}
+    #menu[data-design="5"] .shield {flex-direction:row;justify-content:space-between}
+    #menu[data-design="5"] .actions {padding-top:10px;gap:4px}
+}

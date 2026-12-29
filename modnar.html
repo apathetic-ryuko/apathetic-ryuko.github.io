@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modnar · DOS 1.0.7.037</title>
+<link rel="stylesheet" href="assets/modnar/style.css">
+<main>
+<header>
+<h1 aria-label="Modnar"><pre aria-hidden="true">█▄   ▄█  ▄███▄  ████▄  █▄  █   ▄█▄   ████▄
+█ █▄█ █  █   █  █   █  █ █ █  █   █  █   █
+█  ▀  █  █   █  █   █  █  ▀█  █▀▀▀█  █▀█▀
+█     █  ▀███▀  ████▀  █   █  █   █  █  ▀█</pre></h1>
+<button id="help">? <span>Правила</span></button>
+</header>
+<div class="bar"><span>MODNAR / DOS 1.0.7.037</span><span id="saveState"></span></div>
+<div class="layout">
+<section>
+<div class="score"><div id="X"><b>X</b><span id="nameX"></span><strong></strong></div><div id="O"><strong></strong><span id="nameO"></span><b>O</b></div></div>
+<div id="board" aria-label="Поле 6 на 6"></div>
+<div id="hint" role="status"></div>
+</section>
+<aside>
+<div class="line"><span>Партия</span><span id="turn"></span></div>
+<h2 id="status"></h2>
+<div id="log"></div>
+<label for="mode">Соперник</label>
+<select id="mode">
+<option value="classic">Brainless · DOS</option>
+<option value="smart">Тактик · 2 полухода</option>
+<option value="deep">Стратег · 3 полухода</option>
+<option value="local">Второй игрок</option>
+</select>
+<div class="design"><label for="design">Дизайн</label><select id="design"><option>New</option><option>ASCII</option></select></div>
+<button id="new">Новая партия</button>
+<button id="undo">Отменить ход</button>
+<div class="keys"><kbd>↑↓←→</kbd> курсор<br><kbd>Enter</kbd> выбор &nbsp; <kbd>Esc</kbd> сброс</div>
+</aside>
+</div>
+<footer>apathy &nbsp; / &nbsp; Modnar <span>6 × 6</span></footer>
+</main>
+<dialog id="rules"><form method="dialog"><h2>Как играть</h2>
+<p>Выберите свою фишку, затем клетку со звёздочкой. Можно ходить по диагонали.</p>
+<p><b class="copy">* Копия</b> на соседней клетке. Исходная фишка остаётся на месте.</p>
+<p><b class="jump">* Прыжок</b> через клетку. Исходная клетка освобождается. Если всё вокруг занято, можно прыгнуть на ближайшую свободную клетку.</p>
+<p>Все фишки соперника рядом с местом приземления переходят к вам. Займите больше клеток к концу партии или захватите все фишки соперника.</p>
+<p>Для управления подходят мышь, касание, стрелки и цифровая клавиатура (5 для выбора). Соперника можно менять по ходу партии.</p>
+<button>К игре</button></form></dialog>
+<dialog id="restart"><form method="dialog"><h2>Начать заново?</h2><p>Текущая партия будет заменена.</p><button value="yes">Начать</button><button>Продолжить игру</button></form></dialog>
+<script src="assets/modnar/engine.js"></script>
+<script src="assets/modnar/game.js"></script>
+</html>
+

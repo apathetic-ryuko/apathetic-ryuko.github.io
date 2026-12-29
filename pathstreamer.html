@@ -34,7 +34,7 @@ kbd{font:12px Consolas,monospace;border:1px solid #676767;border-radius:4px;padd
 </head>
 <body>
 <main>
-<header><small>УРОВЕНЬ 01 <b id="percent">0%</b></small></header>
+<header><small><span id="courseName">УРОВЕНЬ 01</span> <b id="percent">0%</b></small></header>
 <div id="box">
 <canvas width="640" height="640" aria-label="Когда прокрутка закончится, проведите шар выше финишной линии по белой дорожке"></canvas>
 <div id="bar"></div><div id="hint">Загрузка…</div>
@@ -55,6 +55,18 @@ kbd{font:12px Consolas,monospace;border:1px solid #676767;border-radius:4px;padd
 <circle cx="137" cy="7" r="4"/>
 </svg>
 <div class="controls">
+<div class="level-picker">
+<label class="row">Уровни
+<select id="series">
+<option value="classic">Оригинальный</option>
+<option value="new">Новые</option>
+</select>
+</label>
+<div id="stages" role="group" aria-label="Выбор уровня" hidden>
+<div id="numbers"></div>
+<div id="stageName"></div>
+</div>
+</div>
 <div class="speed">
 <label class="row" for="speed">Скорость <output id="value" for="speed">5 / 20</output></label>
 <input id="speed" type="range" min="1" max="20" value="5">
@@ -68,6 +80,6 @@ kbd{font:12px Consolas,monospace;border:1px solid #676767;border-radius:4px;padd
 </div>
 </dialog>
 <audio id="music" src="assets/pathstreamer/nes-v2.mp3" loop preload="auto"></audio>
-<script src="assets/pathstreamer/mask.js"></script><script src="assets/pathstreamer/game.js"></script>
+<script src="assets/pathstreamer/mask.js"></script><script src="assets/pathstreamer/courses.js"></script><script src="assets/pathstreamer/game.js"></script>
 </body>
 </html>

@@ -5,13 +5,18 @@ const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d', {alpha:false});
 const menu = $('menu'), music = $('music'), hint = $('hint');
 const size = canvas.width, radius = 6.6;
+const hitRadius = radius - 1;
 const finishY = size * 0.30;
-const level = new Image();
+const original = new Image();
+const series = $('series');
+let level, originalMask, checkpoints, traps = [], clock = 0;
+let stage = -1, selected = 0, flightStart = 0;
+const twoDigits = n => String(n).padStart(2, '0');
 const percentLabel = $('percent'), progressBar = $('bar');
 const speedInput = $('speed'), godInput = $('god');
 const checkpointInput = $('checkpoints');
 // Centers of the two white corridors in level.png, in map coordinates.
-const checkpoints = [
+const originalCheckpoints = [
     {percent:33, mapX:343.5, mapY:4023},
     {percent:66, mapX:395, mapY:2136}
 ];
@@ -23,7 +28,7 @@ let soundOn = true, finished = false;
 music.volume = 0.6;
 menu.dataset.design = '5';
 
-function decodeMask() {
+function decodeMask(level) {
     const data = atob(maskRuns);
     const cells = new Uint8Array(level.width * level.height);
     let offset = 0;
@@ -44,11 +49,11 @@ function decodeMask() {
 // segment endpoints against its square and its corners against the segment.
 function blocked(ax, ay, bx, by) {
     const dx = bx - ax, dy = by - ay, length2 = dx*dx + dy*dy;
-    const r2 = radius * radius;
-    const minX = Math.floor(Math.min(ax,bx) - radius);
-    const maxX = Math.floor(Math.max(ax,bx) + radius);
-    const minY = Math.max(0, Math.floor(Math.min(ay,by) - radius));
-    const maxY = Math.min(level.height-1, Math.floor(Math.max(ay,by) + radius));
+    const r2 = hitRadius * hitRadius;
+    const minX = Math.floor(Math.min(ax,bx) - hitRadius);
+    const maxX = Math.floor(Math.max(ax,bx) + hitRadius);
+    const minY = Math.max(0, Math.floor(Math.min(ay,by) - hitRadius));
+    const maxY = Math.min(level.height-1, Math.floor(Math.max(ay,by) + hitRadius));
     if (minX < 0 || maxX >= level.width) return true;
     for (let j = minY; j <= maxY; j++) {
         const row = j * level.width;
@@ -90,6 +95,12 @@ function draw() {
         ctx.fillStyle = '#ddd';
         for (let i=0; i<level.width; i+=10) ctx.fillRect(left+i,finishY,5,2);
     }
+    if (traps.length) {
+        ctx.save();
+        ctx.translate(left,0);
+        Courses.drawTraps(ctx,traps,camera,clock,clock-flightStart);
+        ctx.restore();
+    }
     ctx.beginPath();
     ctx.arc(x,y,radius,0,Math.PI*2);
     ctx.fillStyle = 'black';
@@ -113,7 +124,29 @@ function arm(mode) {
     draw();
 }
 
+function loadStage(index) {
+    stage = index;
+    if (stage === -1) {
+        level = original;
+        mask = originalMask;
+        checkpoints = originalCheckpoints;
+        traps = [];
+        $('courseName').textContent = 'УРОВЕНЬ 01';
+    } else {
+        const course = Courses.create(stage);
+        level = course.image;
+        mask = course.mask;
+        checkpoints = course.checkpoints;
+        traps = course.traps;
+        $('courseName').textContent = twoDigits(stage+1) + ' / 05 · ' + course.name.toUpperCase();
+    }
+    left = (size-level.width)/2;
+    reset();
+}
+
 function reset() {
+    flightStart = 0;
+    clock = 0;
     saved = null;
     nextCheckpoint = 0;
     music.pause();
@@ -121,24 +154,34 @@ function reset() {
     finished = false;
     $('outcome').hidden = true;
     camera = level.height - size;
-    x = left + 234;
+    x = left + (stage === -1 ? 234 : level.width / 2);
     y = size - 42;
     arm('ready');
 }
 
 function updateRetry() {
     const retry = $('retry');
+    if (finished && stage >= 0) {
+        retry.hidden = false;
+        retry.textContent = stage+1 < Courses.names.length
+            ? 'Далее · ' + Courses.names[stage+1] : 'Финал · К первому уровню';
+        $('outcome').ariaLabel = retry.textContent;
+        return;
+    }
     retry.hidden = finished || !saved || !checkpointInput.checked;
     retry.textContent = retry.hidden ? '' : 'Продолжить с ' + saved.percent + '%';
     $('outcome').ariaLabel = retry.hidden ? 'Вернуться на старт' : retry.textContent;
 }
 
 function retryLevel() {
-    if (finished || !saved || !checkpointInput.checked) return reset();
+    if (finished && stage >= 0) return loadStage((stage+1) % Courses.names.length);
+    if (finished || !saved || !checkpointInput.checked) return loadStage(stage);
     $('outcome').hidden = true;
     x = left + saved.mapX;
     y = size / 2;
     camera = saved.mapY - y;
+    clock = saved.clock;
+    flightStart = clock;
     music.currentTime = saved.musicTime;
     arm('checkpoint');
 }
@@ -156,25 +199,60 @@ function endGame(won) {
     outcome.hidden = false;
 }
 
+function selection() {
+    return series.value === 'new' ? selected : -1;
+}
+
+function refreshPicker() {
+    $('stages').hidden = series.value !== 'new';
+    $('stageName').textContent = Courses.names[selected];
+    for (const [i,button] of Array.from($('numbers').children).entries()) {
+        button.setAttribute('aria-pressed', String(i === selected));
+    }
+    const change = selection() !== stage;
+    $('resume').textContent = change ? 'Начать уровень' :
+        state === 'ended' ? 'К результату' : state === 'ready' ? 'К игре' : 'Продолжить';
+    $('restart').hidden = change || state === 'ready';
+}
+
+Courses.names.forEach((name,i) => {
+    const button = document.createElement('button');
+    button.textContent = twoDigits(i+1);
+    button.title = name;
+    button.setAttribute('aria-label', (i+1) + '. ' + name);
+    button.onclick = () => { selected = i; refreshPicker(); };
+    $('numbers').append(button);
+});
+series.onchange = refreshPicker;
+
 function openMenu() {
     if (menu.open || state === 'loading') return;
     if (state === 'running') state = 'paused';
     music.pause();
     canvas.style.cursor = 'default';
-    $('resume').textContent = state === 'ended' ? 'К результату' : state === 'ready' ? 'К игре' : 'Продолжить';
-    $('restart').hidden = state === 'ready';
+    series.value = stage < 0 ? 'classic' : 'new';
+    selected = Math.max(0,stage);
+    refreshPicker();
     draw();
     menu.showModal();
 }
 
 function closeMenu(restart = false) {
     menu.close();
-    if (restart) reset();
+    if (restart || selection() !== stage) loadStage(selection());
     else if (state !== 'ended') arm(state);
 }
 
 function playMusic() {
     if (soundOn && state === 'running') music.play().catch(() => {});
+}
+
+function collisionTo(tx, ty, top, tick) {
+    return blocked(x-left,y+camera,tx-left,ty+top) ||
+        (traps.length && (
+            Courses.hits(traps,x-left,y+camera,tx-left,ty+top,clock,tick,hitRadius) ||
+            Courses.flightHit(x-left,y,tx-left,ty,clock-flightStart,tick-flightStart,hitRadius)
+        ));
 }
 
 // Move in short segments to keep the swept bounding boxes small.
@@ -184,22 +262,40 @@ function advance(nx, ny, time) {
     const next = Math.max(0, camera - elapsed * 0.032 * speedInput.valueAsNumber/5);
     const dx = nx-x, dy = ny-y, dc = next-camera;
     const vulnerable = !godInput.checked;
-    const steps = Math.max(1, Math.ceil(Math.hypot(dx,dy+dc)/5));
+    const duration = traps.length ? elapsed/1000 : 0;
+    const startClock = clock;
+    // Subdivide time even with a stationary pointer: a trap can cross the ball.
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx,dy+dc)/5), Math.ceil(duration*90));
     const startX = x, startY = y, startCamera = camera;
     for (let i=1; i<=steps; i++) {
         const t = i/steps;
         const tx = startX+dx*t, ty = startY+dy*t, top = startCamera+dc*t;
-        if (vulnerable && blocked(x-left,y+camera,tx-left,ty+top)) {
+        const tick = startClock + t*duration;
+        if (vulnerable && collisionTo(tx,ty,top,tick)) {
+            // Freeze at contact, not at the previous safe sample. Only the
+            // final segment of a failed run needs this extra precision.
+            let lo = 0, hi = 1;
+            for (let j=0; j<8; j++) {
+                const mid = (lo+hi)/2;
+                if (collisionTo(x+(tx-x)*mid, y+(ty-y)*mid,
+                    camera+(top-camera)*mid, clock+(tick-clock)*mid)) hi = mid;
+                else lo = mid;
+            }
+            x += (tx-x)*hi;
+            y += (ty-y)*hi;
+            camera += (top-camera)*hi;
+            clock += (tick-clock)*hi;
             endGame(false);
             return;
         }
         x = tx;
         y = ty;
         camera = top;
+        clock = tick;
         if (checkpointInput.checked) {
             const target = checkpoints[nextCheckpoint];
             if (target && progress() >= target.percent) {
-                saved = {...target, musicTime:music.currentTime};
+                saved = {...target, clock, musicTime:music.currentTime};
                 nextCheckpoint++;
             }
         }
@@ -320,10 +416,9 @@ $('sound').onclick = () => {
     if (!soundOn) music.pause();
     else playMusic();
 };
-level.onload = () => {
-    left = (size-level.width)/2;
-    mask = decodeMask();
-    reset();
+original.onload = () => {
+    originalMask = decodeMask(original);
+    loadStage(-1);
 };
-level.onerror = () => { hint.textContent = 'Карта не загрузилась'; };
-level.src = new URL('level.png', document.currentScript.src).href;
+original.onerror = () => { hint.textContent = 'Карта не загрузилась'; };
+original.src = new URL('level.png', document.currentScript.src).href;

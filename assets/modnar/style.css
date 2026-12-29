@@ -1,0 +1,79 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--x:#68ebe5;--o:#ff9175;--line:#344660;--muted:#9baec7;--ink:#e6eeff}
+body{margin:0;background:radial-gradient(ellipse at 42% 34%,#14243e,transparent 65%),#080f1c;color:var(--ink);font:16px/1.5 Consolas,monospace;min-height:100vh}
+main{width:min(820px,94%);margin:auto;padding:clamp(16px,4vh,50px) 0}
+header,.bar,footer,.line,.score,.score div{display:flex;align-items:center;justify-content:space-between}
+h1,pre{margin:0}
+pre{font:clamp(9px,2.7vw,17px)/1 monospace;color:var(--x);text-shadow:0 3px #207280,0 0 22px #55ffff29}
+button,select{font:inherit;color:inherit;background:#18263e;border:1px solid #415573;border-radius:4px;padding:10px 14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button:hover:enabled,select:hover{border-color:var(--x);color:var(--x)}
+.bar,footer,.line,label{color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:1px}
+.bar{margin:20px 0;border-bottom:1px solid var(--line);padding-bottom:12px}
+.layout{display:grid;grid-template-columns:1.75fr 1fr;gap:32px}
+.score{gap:8px;margin-bottom:12px}
+.score div{gap:12px;flex:1;padding:4px 12px;border-bottom:2px solid transparent;background:#101b2e}
+#X,.X,.copy{color:var(--x)}
+#O,.O{color:var(--o)}
+.score div.active{border-color:currentColor}
+.score span{flex:1;color:var(--ink);font-size:14px}
+#O span{text-align:right}
+.score strong,.score b{font-size:26px}
+#board{display:grid;grid-template-columns:repeat(6,1fr);aspect-ratio:1;padding:7px;gap:3px;border:1px solid #486180;background:#091324;border-radius:5px}
+#board button{position:relative;padding:0;border:1px solid transparent;border-radius:2px;font:bold clamp(22px,6vw,46px)/1 Consolas,monospace;background:#15243d}
+#board .empty{color:#516785;font-size:23px}
+#board .X,#board .O{text-shadow:0 0 15px currentColor}
+#board .copy,#board .jump{font-size:32px;background:#1a3348}
+.jump{color:#ffdc81}
+#board .jump{background:#2b3040}
+#board .last:after{content:"";position:absolute;bottom:6%;right:6%;border:4px solid transparent;border-bottom-color:currentColor;border-right-color:currentColor}
+#board .selected,#board .cursor,#board button:hover{border-color:currentColor;background:#263f59}
+#board .selected{box-shadow:inset 0 0 0 2px currentColor}
+#board .cursor{outline:2px solid white;z-index:1}
+#hint{padding:10px 0;color:var(--muted);min-height:46px;font-size:15px}
+aside,dialog{background:#101b2e;border:1px solid var(--line);border-radius:6px;padding:22px}
+aside{align-self:start;display:grid;gap:12px}
+h2{font-size:22px;margin:0}
+#log{font-size:14px;min-height:96px;border-block:1px dashed var(--line);padding:12px 0;white-space:pre-line;color:var(--muted)}
+label{margin-top:8px}
+select{width:100%;padding-inline:8px}
+#new,dialog button:first-of-type{background:var(--x);color:#08202b;font-weight:bold}
+#new:hover,dialog button:first-of-type:hover{background:#b3fff5;color:black}
+.keys{margin-top:10px;color:var(--muted);font-size:14px;line-height:2}
+kbd{color:var(--ink)}
+footer{border-top:1px solid var(--line);padding-top:12px}
+dialog{width:min(470px,94%);color:inherit}
+dialog::backdrop{background:#040916cc}
+dialog button{margin:4px}
+@media(max-width:740px){
+main{max-width:510px}
+.layout{display:block}
+aside{margin-bottom:20px;grid-template-columns:1fr 1fr;padding:12px;gap:8px}
+.line,#log,.keys,#help span,label{display:none}
+select,h2{grid-column:span 2}
+.bar,footer{font-size:10px;letter-spacing:0}
+.score div{gap:6px;padding:3px 6px}
+.score span{font-size:12px}
+button{padding:9px;font-size:14px}
+#help{padding:4px 10px}
+#hint{font-size:13px}
+}
+#board{grid-template-rows:repeat(6,minmax(0,1fr))} #board button{min-height:0;min-width:0}
+.design{display:flex;align-items:center;gap:14px}
+.design label{display:block;margin:0}
+.design select{flex:1}
+@media(max-width:740px){.design{grid-column:span 2}}
+body.ascii{background:#000;--ink:#fff;--muted:#aaa;--x:#55f;--o:#f55;--line:#555;font-family:"Courier New",monospace}
+.ascii pre{color:#aaa;text-shadow:none}
+.ascii aside,.ascii .score div,.ascii dialog,.ascii button,.ascii select{background:#000;border-radius:0}
+.ascii #new,.ascii dialog button:first-of-type{background:#aaa;color:#000}
+.ascii #board{background:#000;border:0;padding:0;gap:0;place-content:center;font:bold clamp(22px,6.6vw,36px)/1 "Courier New",monospace;grid-template-columns:repeat(6,2ch);grid-template-rows:repeat(6,2ch)}
+.ascii #board button{font:inherit;background:none;border:0;text-shadow:none;box-shadow:none;outline:0}
+.ascii #board .empty{color:white}
+.ascii #board .copy,.ascii #board .jump{color:#aaa}
+.ascii #board .X{color:#0000aa}
+.ascii #board .O{color:#aa0000}
+.ascii #board .X.selected,.ascii #board .pointerX{color:#5555ff}
+.ascii #board .O.selected,.ascii #board .pointerO{color:#ff5555}
+.ascii #board .last:after{display:none}
+.ascii #board button:hover,.ascii #board button:focus-visible{text-decoration:underline}
