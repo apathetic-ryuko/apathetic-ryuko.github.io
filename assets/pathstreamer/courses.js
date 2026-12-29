@@ -534,8 +534,13 @@ const Courses = (() => {
         for(let i=0;i<26000;i++)g.fillRect(rnd()*width,rnd()*height,1+rnd()*2,1+rnd()*2);
         paintRoad('#000',10);
         paintRoad('#fff',0);
-        // Obstacles are generated in shuffled order. The lowest one is first.
-        if(traps.length)traps.reduce((a,b)=>a.y>b.y?a:b).hint=true;
+        // The map scrolls from the bottom. Generation order is random.
+        const firstByKind=new Map();
+        for(const trap of traps){
+            const first=firstByKind.get(trap.kind);
+            if(!first || trap.y>first.y)firstByKind.set(trap.kind,trap);
+        }
+        for(const trap of firstByKind.values())trap.hint=true;
         return {image,mask,traps,name:stage.name,checkpoints};
     }
 

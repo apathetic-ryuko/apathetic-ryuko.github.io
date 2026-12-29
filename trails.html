@@ -256,7 +256,7 @@
         #logo { width: 210px; }
     }
 </style>
-<link rel="stylesheet" href="assets/trails/gold.css">
+<link rel="stylesheet" href="assets/trails/gold.css?v=4">
 </head>
 <body>
 <canvas id="arena" hidden aria-label="Игровое поле"></canvas>
@@ -408,7 +408,7 @@ function rider(id, x, y, dir) {
 function start(count) {
     humans = count;
     stepMs = 1000 / (baseSpeed * speed.valueAsNumber / 5);
-    level = levels[document.querySelector("input:checked").value];
+    level = levels[document.querySelector('input[name="level"]:checked').value];
     menu.hidden = true;
     arena.hidden = false;
     fitCanvas(arena);
@@ -1024,6 +1024,6 @@ duo.onclick = () => start(2);
 result.onclick = toMenu;
 drawMenuArt();
 </script>
-<script src="assets/trails/gold.js"></script>
+<script src="assets/trails/gold.js?v=4"></script>
 </body>
 </html>

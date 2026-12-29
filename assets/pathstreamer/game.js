@@ -418,7 +418,7 @@ $('sound').onclick = () => {
 };
 original.onload = () => {
     originalMask = decodeMask(original);
-    loadStage(-1);
+    loadStage(0);
 };
 original.onerror = () => { hint.textContent = 'Карта не загрузилась'; };
 original.src = new URL('level.png', document.currentScript.src).href;

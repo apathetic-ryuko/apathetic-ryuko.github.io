@@ -124,7 +124,7 @@
         fields.before(open);
         const form = document.createElement("form");
         form.method = "dialog";
-        form.innerHTML = "<button>Готово</button>";
+        form.innerHTML = '<label class="menu-motion">Анимация фона<input id="menuMotion" type="checkbox" checked></label><button>Готово</button>';
         settings.append(fields, menu.querySelector(".speed"), form);
         document.body.append(settings);
         open.onclick = () => settings.showModal();
@@ -151,4 +151,75 @@
     }
     speed.addEventListener("input", showSpeed);
     showSpeed();
+
+    function animateMenu() {
+        // Сетка остаётся на фоне меню. Поверх него рисуем только небо до горизонта.
+        decoration.width = 1672;
+        decoration.height = 941;
+        const ctx = decoration.getContext("2d");
+        const horizon = 380;
+        const vanishingX = 328;
+        const skyImage = new Image();
+        const skyUrl = new URL("gold-road.png?v=2", document.currentScript.src);
+        const sky = new Path2D("M0 60 H1672 V376 H1210 Q1000 292 866 376 H0 Z");
+        const blue = ctx.createLinearGradient(0, horizon, 0, horizon - 100);
+        blue.addColorStop(0, "#db41ff");
+        blue.addColorStop(.24, "#445bff");
+        blue.addColorStop(.63, "#009fff");
+        blue.addColorStop(1, "#06efff");
+
+        // У точки схода столбики ниже. У каждого своя скорость и фаза подъёма.
+        const columns = [];
+        for (let x = 5; x < decoration.width; x += 8 + Math.floor(Math.random() * 12)) {
+            const distance = Math.abs(x - vanishingX) / 1344;
+            const height = 8 + distance * (55 + Math.random() ** 2 * 245);
+            const size = Math.round(2 + distance * 2);
+            columns.push({x, height, size, spacing: size + 5 + Math.random() * 4,
+                speed: 5 + Math.random() * 7, phase: Math.random()});
+        }
+
+        const motion = document.querySelector("#menuMotion");
+        const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+        let frame;
+        function drawBackground(time) {
+            if (reduced.matches) time *= .5;
+            ctx.drawImage(skyImage, 0, 0, decoration.width, horizon, 0, 0, decoration.width, horizon);
+            ctx.save();
+            ctx.clip(sky);
+            ctx.fillStyle = blue;
+            for (const {x, height, size, spacing, speed, phase} of columns) {
+                const offset = (phase * spacing + time * speed / 1000) % spacing;
+                for (let rise = offset; rise < height; rise += spacing) {
+                    ctx.globalAlpha = Math.min(1, rise / 10, (1 - rise / height) * 3);
+                    ctx.fillRect(x, Math.round(horizon - rise), size, size);
+                }
+            }
+            ctx.restore();
+            frame = requestAnimationFrame(drawBackground);
+        }
+
+        function syncAnimation() {
+            cancelAnimationFrame(frame);
+            const enabled = !motion || motion.checked;
+            menu.classList.toggle("animated", enabled);
+            if (enabled && !menu.hidden && !document.hidden) {
+                if (!skyImage.src) skyImage.src = skyUrl;
+                if (skyImage.naturalWidth) frame = requestAnimationFrame(drawBackground);
+            }
+        }
+
+        skyImage.onload = syncAnimation;
+        if (motion) {
+            // Локальные HTML-файлы могут открываться без доступа к хранилищу.
+            try { motion.checked = localStorage.getItem("trails.motion") !== "off"; } catch {}
+            motion.onchange = () => {
+                syncAnimation();
+                try { localStorage.setItem("trails.motion", motion.checked ? "on" : "off"); } catch {}
+            };
+        }
+        new MutationObserver(syncAnimation).observe(menu, {attributeFilter: ["hidden"]});
+        document.addEventListener("visibilitychange", syncAnimation);
+        syncAnimation();
+    }
+    animateMenu();
 })();

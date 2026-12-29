@@ -12,11 +12,25 @@
     align-items: flex-start;
     justify-content: center;
     padding: 46px 0 96px var(--inset);
-    background:
-        linear-gradient(90deg, #02020cea, #030213cf 26%, #050316a6 35%, transparent 46%),
-        url("gold-violet.png") 41% 65% / cover no-repeat;
+    isolation: isolate;
+    overflow: clip;
+    --focus: 41% 65%;
+    background: #050516 url("gold-violet.png?v=2") var(--focus) / cover no-repeat;
 }
-#decoration { display: none; }
+#menu:not(.animated) #decoration { display: none; }
+#decoration {
+    position: absolute;
+    z-index: -2;
+    object-fit: cover;
+    object-position: var(--focus);
+}
+#menu::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(90deg, #02020cea, #030213cf 26%, #050316a6 35%, transparent 46%);
+}
 main { width: var(--width); text-align: left; }
 h1 { margin: 0 0 clamp(28px, 5vh, 60px); }
 #logo {
@@ -93,6 +107,22 @@ legend, .speed label {
 }
 #settings::backdrop { background: #02020ccb; }
 #settings fieldset { margin: 0; }
+.menu-motion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 16px;
+    color: #c1bbd9;
+    font: bold 12px "Consolas", monospace;
+    text-transform: uppercase;
+    letter-spacing: 1.6px;
+}
+.menu-motion input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--accent);
+}
 #settings form button {
     background: var(--accent);
     width: 100%;
@@ -349,9 +379,18 @@ legend, .speed label {
     :root { --inset: 7vw; --width: min(440px, 86vw); }
     #menu {
         padding: min(76vw, 52vh) 0 85px var(--inset);
-        background:
-            linear-gradient(transparent min(62vw, 43vh), #050516 min(76vw, 52vh)),
-            #050516 url("gold-violet.png") 60% top / max(100%, min(135vw, 92vh)) auto no-repeat;
+        --road-width: max(100%, min(135vw, 92vh));
+        --focus: 60% top;
+        background-size: var(--road-width) auto;
+    }
+    #decoration {
+        width: var(--road-width);
+        height: auto;
+        left: 60%;
+        transform: translateX(-60%);
+    }
+    #menu::before {
+        background: linear-gradient(transparent min(62vw, 43vh), #050516 min(76vw, 52vh));
     }
     #menu main h1 {
         position: absolute;
